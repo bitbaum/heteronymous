@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { decodeJwt, decodeProtectedHeader } from "jose";
-import { readConfig } from "../lib/config";
+import { isAliasHost, readConfig } from "../lib/config";
 import {
   appleClientSecret,
   enabledUpstreams,
@@ -117,6 +117,16 @@ describe("upstream providers", () => {
 });
 
 describe("config", () => {
+  it("detects public alias hosts without breaking local loopback dev/tests", () => {
+    expect(isAliasHost("heteronymous.orangecat.ch", "https://morulia.orangecat.ch")).toBe(true);
+    expect(isAliasHost("heteronymous.orangecat.ch, proxy.internal", "https://morulia.orangecat.ch")).toBe(true);
+    expect(isAliasHost("morulia.orangecat.ch", "https://morulia.orangecat.ch")).toBe(false);
+    expect(isAliasHost("heteronymous.orangecat.ch", "https://heteronymous.orangecat.ch")).toBe(false);
+    expect(isAliasHost("127.0.0.1:3000", "http://localhost:3000")).toBe(false);
+    expect(isAliasHost("localhost:3000", "https://morulia.orangecat.ch")).toBe(false);
+    expect(isAliasHost(null, "https://morulia.orangecat.ch")).toBe(false);
+  });
+
   it("refuses to start in production without its three values", () => {
     expect(() => readConfig({ NODE_ENV: "production" })).toThrow(/SIGNIN_URL/);
     expect(() => readConfig({ NODE_ENV: "production", SIGNIN_URL: "https://signin.example" })).toThrow(/BETTER_AUTH_SECRET/);

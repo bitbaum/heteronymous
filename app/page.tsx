@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { headers } from "next/headers";
 import { COPY, fill, listOf, pickLangFor } from "@/lib/copy";
 import { clientApp } from "@/lib/clients";
+import { isAliasHost, readConfig } from "@/lib/config";
 import {
   allWaysHref,
   hintedUpstream,
@@ -66,13 +67,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
     .slice(0, 32);
 
   if (!query || !app) {
+    const config = readConfig(process.env);
+    const reqHost = reqHeaders.get("x-forwarded-host") || reqHeaders.get("host");
+    const onAliasHost = isAliasHost(reqHost, config.url);
     let signedIn = false;
-    try {
-      const auth = await getAuth();
-      const session = await auth.api.getSession({ headers: reqHeaders });
-      signedIn = Boolean(session?.user);
-    } catch {
-      signedIn = false;
+    if (!onAliasHost) {
+      try {
+        const auth = await getAuth();
+        const session = await auth.api.getSession({ headers: reqHeaders });
+        signedIn = Boolean(session?.user);
+      } catch {
+        signedIn = false;
+      }
     }
 
     return (
@@ -140,7 +146,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
                   Sign in once to connect Google, GitHub and other methods to one root, and manage
                   your heteronyms.
                 </p>
-                {upstreams.length === 0 ? (
+                {onAliasHost ? (
+                  <>
+                    <a href={`${config.url}/#sign-in`} className="het-btn-primary">
+                      Open keeper sign-in →
+                    </a>
+                    <p className="het-note">
+                      Sign-in runs on the active OIDC issuer origin so existing provider callbacks
+                      stay uninterrupted.
+                    </p>
+                  </>
+                ) : upstreams.length === 0 ? (
                   <p className="het-note">
                     No upstream OAuth provider is configured in this environment yet. Use the live
                     playground below or start from a connected bitbaum app.
