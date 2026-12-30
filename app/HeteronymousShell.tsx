@@ -62,6 +62,7 @@ export function HeteronymousShell({
         sameTabHosts={["orangecat.ch", "*.orangecat.ch", "fragheidi.ch"]}
         navItems={[
           { path: "/", label: "Overview" },
+          { path: "/philosophy", label: "Philosophy" },
           { path: "/compare", label: "Compare" },
           { path: "/privacy", label: "Privacy" },
           { href: "https://bitbaum.orangecat.ch/packages/accountkit/", label: "AccountKit" },
@@ -90,6 +91,7 @@ export function HeteronymousShell({
             label: "Product",
             links: [
               { href: "/", label: "Overview" },
+              { href: "/philosophy", label: "Philosophy & taxonomy" },
               { href: "/#playground", label: "Pairwise playground" },
               { href: "/compare", label: "Compare platforms" },
               { href: "/account", label: "Keeper dashboard" },
