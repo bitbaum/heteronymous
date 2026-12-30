@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -259,12 +259,15 @@ export class Browser {
 
 export async function createDatabase() {
   const client = new PGlite();
-  const sql = readFileSync(
-    new URL("../drizzle/0000_init.sql", import.meta.url),
-    "utf8",
-  );
-  for (const statement of sql.split("--> statement-breakpoint")) {
-    if (statement.trim()) await client.exec(statement);
+  const dir = new URL("../drizzle/", import.meta.url);
+  const files = readdirSync(dir)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const file of files) {
+    const sql = readFileSync(new URL(file, dir), "utf8");
+    for (const statement of sql.split("--> statement-breakpoint")) {
+      if (statement.trim()) await client.exec(statement);
+    }
   }
   return { client, db: drizzle(client, { schema }) };
 }

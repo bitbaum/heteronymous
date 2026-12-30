@@ -5,15 +5,20 @@ import { pickLang } from "@/lib/copy";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "bitbaum sign-in",
-  description: "One sign-in for bitbaum apps. Each app sees a different, unlinkable identifier.",
-  robots: { index: false, follow: false },
+  title: "Heteronymous — Identity without a master number",
+  description:
+    "Hold as many full, independent identities as you want under one keeper. Every app sees a different, unlinkable cryptographic identifier.",
 };
+
+const THEME_SCRIPT = `(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");function u(){document.documentElement.classList.toggle("dark",m.matches)}u();m.addEventListener("change",u)}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = pickLang((await headers()).get("accept-language"));
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

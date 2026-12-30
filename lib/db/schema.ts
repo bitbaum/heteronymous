@@ -290,6 +290,28 @@ export const oauthClientAssertion = pgTable("oauth_client_assertion", {
   expiresAt: timestamp("expires_at").notNull(),
 });
 
+/**
+ * Heteronyms ("lives") held by one root keeper: each has an id in the
+ * `life_<uuid>` namespace (lib/subject.ts) so its per-app pairwise subject is
+ * cryptographically unlinkable to the root and to sibling lives.
+ */
+export const heteronymLife = pgTable(
+  "heteronym_life",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kind: text("kind").default("human").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("heteronymLife_userId_idx").on(table.userId)],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
