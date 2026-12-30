@@ -1,8 +1,7 @@
 # Heteronymous
 
-The shared bitbaum sign-in and heteronymous identity broker (target host
-`https://heteronymous.orangecat.ch`; currently served on the legacy issuer URL
-until OAuth callbacks migrate). One sign-in for bitbaum apps, run once for every
+The shared bitbaum sign-in and heteronymous identity broker at
+`https://heteronymous.orangecat.ch`. One sign-in for bitbaum apps, run once for every
 app: "Continue with" every provider whose keys are set here — Google, Microsoft,
 Facebook, GitHub, LinkedIn, Discord, GitLab, Slack, Twitch and Reddit are free
 to add; Apple and X are supported but paid. Each app's button names exactly the

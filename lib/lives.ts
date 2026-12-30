@@ -1,17 +1,18 @@
 import { randomUUID } from "node:crypto";
+import {
+  HETERONYM_KINDS,
+  isHeteronymKind,
+  MAX_HETERONYMS,
+  type HeteronymKind,
+} from "@bitbaum/accountkit/heteronyms";
 import { and, asc, eq } from "drizzle-orm";
 import type { ClientApp } from "./clients";
 import { redirectUri } from "./clients";
 import { heteronymLife } from "./db/schema";
 import { isLifeId, LIFE_PREFIX, pairwiseSub, sectorOf } from "./subject";
 
-export const HETERONYM_KINDS = ["human", "agent", "robot", "organization", "other"] as const;
-export type HeteronymKind = (typeof HETERONYM_KINDS)[number];
-export const MAX_LIVES = 25;
-
-export function isHeteronymKind(value: unknown): value is HeteronymKind {
-  return typeof value === "string" && (HETERONYM_KINDS as readonly string[]).includes(value);
-}
+export { HETERONYM_KINDS, isHeteronymKind, type HeteronymKind };
+export const MAX_LIVES = MAX_HETERONYMS;
 
 export interface LifeSubjectPreview {
   appId: string;
