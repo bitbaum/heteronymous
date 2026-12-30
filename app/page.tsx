@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { headers } from "next/headers";
 import { COPY, fill, listOf, pickLangFor } from "@/lib/copy";
-import { clientApp } from "@/lib/clients";
+import { CLIENT_APPS, clientApp } from "@/lib/clients";
 import { isAliasHost, readConfig } from "@/lib/config";
 import {
   allWaysHref,
@@ -12,7 +12,7 @@ import {
   toSearchParams,
   type PageSearchParams,
 } from "@/lib/login";
-import { WHY_PILLARS } from "@/lib/showcase";
+import { COMPARISON_ROWS, WHY_PILLARS } from "@/lib/showcase";
 import { enabledUpstreams } from "@/lib/upstreams";
 import { getAuth } from "@/lib/server";
 import { CopySnippet } from "./CopySnippet";
@@ -44,6 +44,19 @@ const QUICK_HIGHLIGHTS = [
     body: "Built on Better Auth + Drizzle ORM + @bitbaum/limitkit with zero per-MAU fees, zero vendor lock-in, and zero personal data stored at the broker.",
   },
 ] as const;
+
+const FEATURED_APP_IDS = new Set([
+  "heidi",
+  "loki",
+  "solon",
+  "tlonix",
+  "substrata",
+  "biaslens",
+  "libhaven",
+  "studio",
+]);
+
+const COMPARE_PREVIEW_ROWS = COMPARISON_ROWS.slice(0, 5);
 
 const BUILDER_SNIPPET = `import { createAuthRuntime } from "@bitbaum/accountkit/auth/next";
 
@@ -205,6 +218,69 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
                   <h3>{pillar.title}</h3>
                   <p>{pillar.body}</p>
                 </article>
+              ))}
+            </div>
+          </section>
+
+          <section id="compare-preview" className="het-section" aria-labelledby="compare-preview-heading">
+            <div className="het-section-head">
+              <div>
+                <span className="het-kicker">At a glance</span>
+                <h2 id="compare-preview-heading">How Heteronymous compares</h2>
+              </div>
+              <Link href="/compare" prefetch={false} className="het-btn-secondary">
+                Full 7-platform comparison →
+              </Link>
+            </div>
+            <div className="het-table-wrap" role="region" aria-label="Comparison preview" tabIndex={0}>
+              <table className="het-table het-table-compact">
+                <thead>
+                  <tr>
+                    <th scope="col" className="het-sticky-col">
+                      Capability
+                    </th>
+                    <th scope="col" className="het-col-ours">
+                      Heteronymous + AccountKit
+                    </th>
+                    <th scope="col">Clerk</th>
+                    <th scope="col">Auth0</th>
+                    <th scope="col">Supabase Auth</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARE_PREVIEW_ROWS.map((row) => (
+                    <tr key={row.feature}>
+                      <th scope="row" className="het-sticky-col">
+                        {row.feature}
+                      </th>
+                      <td className="het-col-ours">{row.heteronymous}</td>
+                      <td>{row.clerk}</td>
+                      <td>{row.auth0}</td>
+                      <td>{row.supabase}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="apps" className="het-section" aria-labelledby="apps-heading">
+            <div className="het-section-head">
+              <div>
+                <span className="het-kicker">Connected fleet · {CLIENT_APPS.length} apps</span>
+                <h2 id="apps-heading">One keeper across every bitbaum product</h2>
+              </div>
+              <p className="het-lead het-section-lead">
+                Sign in with Google or GitHub on any connected product — every app receives its own
+                unlinkable pairwise identifier and never sees your provider email.
+              </p>
+            </div>
+            <div className="het-apps-grid">
+              {CLIENT_APPS.filter((a) => FEATURED_APP_IDS.has(a.id)).map((item) => (
+                <a key={item.id} href={item.origin} className="het-app-card">
+                  <strong>{item.name}</strong>
+                  <span className="het-sub-sector">{new URL(item.origin).host}</span>
+                </a>
               ))}
             </div>
           </section>
