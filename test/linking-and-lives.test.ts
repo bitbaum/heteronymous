@@ -167,4 +167,56 @@ describe("explicit root-keeper linking and heteronym lives", () => {
       error: "limit_reached",
     });
   });
+
+  it("deletes a duplicate keeper cleanly so its provider can then be linked onto another keeper", async () => {
+    const dupIdentity: Identity = { id: "9099", login: "dup_d", name: "Dup", email: "dup@example.ch" };
+    const dupBrowser = new Browser(network);
+
+    // 1. User accidentally creates a separate keeper via Discord.
+    const startDup = await dupBrowser.request(`${BROKER}/start`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: BROKER },
+      body: new URLSearchParams({ provider: "discord", mode: "direct" }).toString(),
+    });
+    const dupCb = network.upstreams.approve(startDup.headers.get("location")!, dupIdentity);
+    const dupDone = await dupBrowser.follow(dupCb, (u) => u.pathname === "/account");
+    expect(new URL(dupDone.url).pathname).toBe("/account");
+
+    // 2. Deleting without explicit confirmation is refused.
+    const refuseDel = await dupBrowser.request(`${BROKER}/account/delete`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: BROKER },
+      body: new URLSearchParams({}).toString(),
+    });
+    expect(refuseDel.status).toBe(303);
+    expect(refuseDel.headers.get("location")).toContain("error=delete_confirm");
+
+    // 3. Deleting with confirm=yes removes the duplicate keeper and clears cookies.
+    const okDel = await dupBrowser.request(`${BROKER}/account/delete`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: BROKER },
+      body: new URLSearchParams({ confirm: "yes" }).toString(),
+    });
+    expect(okDel.status).toBe(303);
+    expect(okDel.headers.get("location")).toContain("deleted=1");
+
+    // 4. Primary GitHub keeper can now link that exact Discord identity cleanly!
+    const primaryBrowser = new Browser(network);
+    const startPrimary = await primaryBrowser.request(`${BROKER}/start`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: BROKER },
+      body: new URLSearchParams({ provider: "github", mode: "direct" }).toString(),
+    });
+    const primaryCb = network.upstreams.approve(startPrimary.headers.get("location")!, KEEPER_GH);
+    await primaryBrowser.follow(primaryCb, (u) => u.pathname === "/account");
+
+    const linkNow = await primaryBrowser.request(`${BROKER}/start`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: BROKER },
+      body: new URLSearchParams({ provider: "discord", mode: "link" }).toString(),
+    });
+    const linkCb = network.upstreams.approve(linkNow.headers.get("location")!, dupIdentity);
+    const linked = await primaryBrowser.follow(linkCb, (u) => u.pathname === "/account");
+    expect(linked.url).toContain("linked=discord");
+  });
 });

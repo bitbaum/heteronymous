@@ -13,13 +13,18 @@ export const dynamic = "force-dynamic";
 const SHOWCASE_APP_IDS = new Set(["heidi", "loki", "solon", "orangecat"]);
 
 const ERROR_MESSAGES: Record<string, string> = {
-  link_failed: "That provider could not be connected. If it already belongs to another keeper, sign out and check that keeper first.",
+  link_failed:
+    "That provider could not be connected — usually because it was used before and already owns a separate keeper. Sign out, sign in with that provider, delete that duplicate keeper below, then sign back in here and connect it.",
+  account_already_linked_to_different_user:
+    "That provider already belongs to another keeper. Sign out, sign in with that provider, delete the duplicate keeper below, then sign back in here and connect it.",
   unlink_failed: "Could not disconnect that sign-in method.",
   last_provider: "Keep at least one connected sign-in method so you cannot lock yourself out.",
   invalid_name: "Enter a name between 1 and 80 characters.",
   invalid_kind: "Choose a valid identity kind.",
   limit_reached: "This keeper has reached the limit of 25 lives.",
   life_failed: "That change could not be completed.",
+  delete_confirm: "Tick the confirmation box before deleting this keeper.",
+  delete_failed: "Could not delete this keeper right now. Try signing in again first.",
 };
 
 export default async function AccountPage({
@@ -251,6 +256,28 @@ export default async function AccountPage({
           </form>
         </section>
       </div>
+
+      <section className="het-card het-danger-card" aria-labelledby="delete-keeper-heading">
+        <span className="het-kicker">Danger zone</span>
+        <h2 id="delete-keeper-heading">Delete this keeper</h2>
+        <p className="het-muted">
+          Permanently removes this keeper, its connected providers, sessions and heteronym lives.
+          Apps will no longer recognize the pairwise identifiers issued from this keeper. If you
+          accidentally created a separate keeper with a second provider, delete that duplicate here
+          so you can connect the provider onto your main keeper.
+        </p>
+        <form method="post" action="/account/delete" className="het-form-fields">
+          <label className="het-confirm-check">
+            <input type="checkbox" name="confirm" value="yes" required />
+            <span>I understand this permanently deletes this keeper and frees its providers.</span>
+          </label>
+          <div>
+            <button type="submit" className="het-btn-danger">
+              Delete this keeper
+            </button>
+          </div>
+        </form>
+      </section>
     </main>
   );
 }

@@ -92,7 +92,48 @@ main.signin {
   color: hsl(var(--text-tertiary));
 }
 main.privacy {
-  max-width: 40rem;
+  max-width: 68rem;
+}
+.het-privacy-body {
+  max-width: 44rem;
+  padding-top: 2rem;
+}
+.het-problem-card {
+  max-width: 34rem;
+  margin-top: 2.5rem;
+}
+.het-danger-card {
+  margin-top: 1.5rem;
+  border-color: hsl(var(--status-negative, 0 65% 50%) / 0.35);
+}
+.het-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  color: hsl(var(--text-secondary));
+  cursor: pointer;
+}
+.het-confirm-check input {
+  margin-top: 0.2rem;
+  flex: none;
+}
+.het-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  background: transparent;
+  color: hsl(var(--status-negative, 0 65% 50%));
+  border: 1px solid hsl(var(--status-negative, 0 65% 50%) / 0.5);
+}
+.het-btn-danger:hover {
+  background: hsl(var(--status-negative, 0 65% 50%) / 0.08);
 }
 .privacy h2 {
   font-size: 1.125rem;

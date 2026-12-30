@@ -13,8 +13,18 @@ export const metadata: Metadata = {
  */
 export default function Privacy() {
   return (
-    <main className="privacy">
-      <h1>Privacy</h1>
+    <main className="het-page privacy">
+      <header className="het-nav">
+        <a href="/" className="het-wordmark">
+          Heteronymous
+        </a>
+        <nav className="het-nav-links" aria-label="Primary">
+          <a href="/">Overview</a>
+          <a href="/account">Your lives</a>
+        </nav>
+      </header>
+      <article className="het-privacy-body">
+        <h1>Privacy</h1>
       <p>
         Heteronymous signs you in to bitbaum apps with an account you already have elsewhere
         (Google, Microsoft, Facebook, GitHub and others; the sign-in page shows the ones switched
@@ -96,9 +106,10 @@ export default function Privacy() {
         Each app keeps its own account for you; delete that in the app itself.
       </p>
 
-      <p className="small">
-        <a href="/">Heteronymous</a>
-      </p>
+        <p className="small">
+          <a href="/">← Back to Heteronymous</a>
+        </p>
+      </article>
     </main>
   );
 }

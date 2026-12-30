@@ -1,11 +1,11 @@
 # Sign-in providers
 
-Morulia holds each provider's keys once for every bitbaum app. A provider is
+Heteronymous holds each provider's keys once for every bitbaum app. A provider is
 switched on when all of its keys are set and is otherwise absent. It is never
 shown as a button that fails. The list is in `lib/upstreams.ts`.
 
 Apps never name a provider themselves. Each AccountKit app reads
-`https://morulia.orangecat.ch/api/providers` and its button names exactly what is
+`https://heteronymous.orangecat.ch/api/providers` and its button names exactly what is
 on there, for example "Continue with Google, GitHub or Facebook".
 
 ## Adding a provider is one step: paste two secrets
@@ -31,7 +31,7 @@ off, delete its secrets in GitHub **and** its lines in `/opt/morulia/shared/.env
 A secret missing from GitHub never deletes anything on the box.
 
 Every callback has the same shape:
-`https://morulia.orangecat.ch/api/auth/callback/<id>`. Morulia asks every
+`https://heteronymous.orangecat.ch/api/auth/callback/<id>`. Morulia asks every
 provider only who the person is, never for an email address (README, AGENTS.md).
 
 | Provider | id | Secrets (bitbaum/morulia) | Free? |
@@ -88,14 +88,14 @@ What each provider's own documentation says, as read on 2026-11-02:
 ## Steps per provider
 
 Use the same app name everywhere: **bitbaum sign-in**. Homepage:
-`https://morulia.orangecat.ch`. Privacy policy: `https://morulia.orangecat.ch/privacy`.
+`https://heteronymous.orangecat.ch`. Privacy policy: `https://heteronymous.orangecat.ch/privacy`.
 
 ### GitHub
 
 https://github.com/organizations/bitbaum/settings/applications/new (an OAuth app owned by the bitbaum organisation)
 
-1. Application name `bitbaum sign-in`. Homepage URL `https://morulia.orangecat.ch`.
-2. Authorization callback URL: `https://morulia.orangecat.ch/api/auth/callback/github`. Leave "Enable Device Flow" off.
+1. Application name `Heteronymous`. Homepage URL `https://heteronymous.orangecat.ch`.
+2. Authorization callback URL: `https://heteronymous.orangecat.ch/api/auth/callback/github`. Leave "Enable Device Flow" off.
 3. Click **Register application**. Copy the **Client ID** into the secret `GH_CLIENT_ID`.
 4. Click **Generate a new client secret**, and copy it into `GH_CLIENT_SECRET`.
 
@@ -112,7 +112,7 @@ https://console.cloud.google.com/auth/clients (Google Auth Platform; [guide](htt
 2. **Audience**: User type **External**, then **Publish app**. While the app is
    "Testing", only test users can sign in.
 3. **Clients → Create client**, type **Web application**, name `bitbaum sign-in`.
-4. Authorized redirect URIs: `https://morulia.orangecat.ch/api/auth/callback/google`. Click **Create**.
+4. Authorized redirect URIs: `https://heteronymous.orangecat.ch/api/auth/callback/google`. Click **Create**.
 5. Copy the Client ID into `GOOGLE_CLIENT_ID` and the client secret into
    `GOOGLE_CLIENT_SECRET`. Google shows the full secret only once.
 
@@ -125,7 +125,7 @@ https://entra.microsoft.com, then **Entra ID → App registrations → New regis
 
 1. Name `bitbaum sign-in`.
 2. Supported account types: **Any Entra ID Tenant + Personal Microsoft accounts**.
-3. Redirect URI: platform **Web**, `https://morulia.orangecat.ch/api/auth/callback/microsoft`. Click **Register**.
+3. Redirect URI: platform **Web**, `https://heteronymous.orangecat.ch/api/auth/callback/microsoft`. Click **Register**.
 4. Copy the **Application (client) ID** into `MICROSOFT_CLIENT_ID`.
 5. **Certificates & secrets → New client secret**, and copy its **Value** (not the
    Secret ID) into `MICROSOFT_CLIENT_SECRET`. Note its expiry date. When it
@@ -140,9 +140,9 @@ https://developers.facebook.com/apps/creation/ ([guide](https://developers.faceb
 
 1. Use case **Authenticate and request data from users with Facebook Login**. App name `bitbaum sign-in`.
 2. **Facebook Login → Settings**. Under Client OAuth Settings, set Valid OAuth Redirect URIs to
-   `https://morulia.orangecat.ch/api/auth/callback/facebook`.
+   `https://heteronymous.orangecat.ch/api/auth/callback/facebook`.
 3. **App settings → Basic**: App Domains `morulia.orangecat.ch`, Privacy Policy URL
-   and User data deletion URL both `https://morulia.orangecat.ch/privacy`.
+   and User data deletion URL both `https://heteronymous.orangecat.ch/privacy`.
 4. Copy the **App ID** into `META_APP_ID`. **Show** the App Secret and copy it into `META_APP_SECRET`.
 5. Switch the app to **Live**. Until then, only the app's own admins can sign in.
 
@@ -155,7 +155,7 @@ https://www.linkedin.com/developers/apps/new ([guide](https://learn.microsoft.co
 1. App name `bitbaum sign-in`, privacy policy URL above. If the form asks for a
    LinkedIn Page, choose bitbaum's page.
 2. **Products** tab: request **Sign In with LinkedIn using OpenID Connect**.
-3. **Auth** tab: Authorized redirect URLs, add `https://morulia.orangecat.ch/api/auth/callback/linkedin`.
+3. **Auth** tab: Authorized redirect URLs, add `https://heteronymous.orangecat.ch/api/auth/callback/linkedin`.
 4. On the same tab, copy the **Client ID** into `LINKEDIN_CLIENT_ID` and the **Primary Client Secret** into `LINKEDIN_CLIENT_SECRET`.
 
 Morulia asks for `openid profile`, never `email`.
@@ -165,7 +165,7 @@ Morulia asks for `openid profile`, never `email`.
 https://discord.com/developers/applications ([guide](https://docs.discord.com/developers/topics/oauth2))
 
 1. **New Application**, name `bitbaum sign-in`.
-2. **OAuth2 → Redirects**: add `https://morulia.orangecat.ch/api/auth/callback/discord`, then save.
+2. **OAuth2 → Redirects**: add `https://heteronymous.orangecat.ch/api/auth/callback/discord`, then save.
 3. On **OAuth2**, copy the **Client ID** into `DISCORD_CLIENT_ID`. **Reset Secret**, then copy it into `DISCORD_CLIENT_SECRET`.
 
 Morulia asks for `identify`, which "allows `/users/@me` without `email`".
@@ -175,7 +175,7 @@ Morulia asks for `identify`, which "allows `/users/@me` without `email`".
 https://gitlab.com/-/user_settings/applications (avatar → **Edit profile → Access → Applications**; [guide](https://docs.gitlab.com/integration/oauth_provider/))
 
 1. **Add new application**, name `bitbaum sign-in`.
-2. Redirect URI: `https://morulia.orangecat.ch/api/auth/callback/gitlab`.
+2. Redirect URI: `https://heteronymous.orangecat.ch/api/auth/callback/gitlab`.
 3. Scopes: tick **read_user** only.
 4. **Save application**. Copy the **Application ID** into `GITLAB_CLIENT_ID` and the **Secret** into `GITLAB_CLIENT_SECRET`.
 
@@ -186,7 +186,7 @@ https://gitlab.com/-/user_settings/applications (avatar → **Edit profile → A
 https://api.slack.com/apps?new_app=1 ([guide](https://docs.slack.dev/authentication/sign-in-with-slack/))
 
 1. **From scratch**, name `bitbaum sign-in`, and pick a workspace you own.
-2. **OAuth & Permissions → Redirect URLs**: add `https://morulia.orangecat.ch/api/auth/callback/slack`, then **Save URLs**.
+2. **OAuth & Permissions → Redirect URLs**: add `https://heteronymous.orangecat.ch/api/auth/callback/slack`, then **Save URLs**.
 3. Under **User Token Scopes**, add `openid`. Add nothing else.
 4. **Basic Information → App Credentials**: copy the **Client ID** into `SLACK_CLIENT_ID` and the **Client Secret** into `SLACK_CLIENT_SECRET`.
 5. So that people from other workspaces can sign in: **Manage Distribution → Activate Public Distribution**.
@@ -198,7 +198,7 @@ https://dev.twitch.tv/console ([guide](https://dev.twitch.tv/docs/authentication
 Twitch requires two-factor authentication on the Twitch account before the console works.
 
 1. **Applications → Register Your Application**, name `bitbaum sign-in`. The name must be unique on Twitch.
-2. OAuth Redirect URLs: `https://morulia.orangecat.ch/api/auth/callback/twitch`, then **Add**.
+2. OAuth Redirect URLs: `https://heteronymous.orangecat.ch/api/auth/callback/twitch`, then **Add**.
 3. Category: any category that fits; Morulia does not depend on it. Then **Create**.
 4. **Manage**: copy the **Client ID** into `TWITCH_CLIENT_ID`. Click **New Secret** and copy it into `TWITCH_CLIENT_SECRET`.
 
@@ -209,7 +209,7 @@ Morulia asks for `openid`. The ID token carries `sub` by default.
 https://www.reddit.com/prefs/apps
 
 1. **create another app**, name `bitbaum sign-in`, type **web app**.
-2. redirect uri: `https://morulia.orangecat.ch/api/auth/callback/reddit`. Click **create app**.
+2. redirect uri: `https://heteronymous.orangecat.ch/api/auth/callback/reddit`. Click **create app**.
 3. The id under the app name goes into `REDDIT_CLIENT_ID`, and **secret** into `REDDIT_CLIENT_SECRET`.
 
 If Reddit asks for a review first (Developer Terms 3.1), the app does nothing
@@ -217,9 +217,9 @@ until Reddit accepts it. Morulia asks for `identity` only.
 
 ## Checking it worked
 
-- https://morulia.orangecat.ch/api/providers lists what is on, for example
+- https://heteronymous.orangecat.ch/api/providers lists what is on, for example
   `{"providers":[{"id":"github","label":"GitHub"}]}`.
-  https://morulia.orangecat.ch/api/health lists the same ids under `providers`.
+  https://heteronymous.orangecat.ch/api/health lists the same ids under `providers`.
 - The run of **Provider keys** (https://github.com/bitbaum/morulia/actions/workflows/provider-keys.yml)
   shows `added` for each secret, then "Morulia providers on: …". After that comes
   one line per app: `added`, `kept`, or why the app waits.
