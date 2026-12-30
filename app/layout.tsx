@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import { siteMetadata } from "@/lib/brand";
 import { pickLang } from "@/lib/copy";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Heteronymous — Identity without a master number",
-  description:
-    "Hold as many full, independent identities as you want under one keeper. Every app sees a different, unlinkable cryptographic identifier.",
+  ...siteMetadata,
+  title: {
+    default: "Heteronymous — Identity without a master number",
+    template: "%s · Heteronymous",
+  },
 };
 
 const THEME_SCRIPT = `(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");function u(){document.documentElement.classList.toggle("dark",m.matches)}u();m.addEventListener("change",u)}catch(e){}})();`;

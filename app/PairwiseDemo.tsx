@@ -9,7 +9,7 @@ interface DemoLife {
 }
 
 const DEMO_APPS = [
-  { id: "heidi", name: "Heidi", sector: "heidi.orangecat.ch" },
+  { id: "heidi", name: "Heidi", sector: "fragheidi.ch" },
   { id: "loki", name: "Loki", sector: "loki.orangecat.ch" },
   { id: "solon", name: "Solon", sector: "solon.orangecat.ch" },
   { id: "orangecat", name: "OrangeCat", sector: "orangecat.ch" },
@@ -67,6 +67,7 @@ export function PairwiseDemo() {
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState<DemoLife["kind"]>("human");
   const [subs, setSubs] = useState<Record<string, string>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const active = lives[activeIndex] ?? lives[0]!;
 
@@ -101,16 +102,26 @@ export function PairwiseDemo() {
     setNewName("");
   }
 
+  async function copySub(appId: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(appId);
+      window.setTimeout(() => setCopiedId((cur) => (cur === appId ? null : cur)), 1500);
+    } catch {
+      setCopiedId(null);
+    }
+  }
+
   return (
     <div className="het-demo" aria-label="Interactive pairwise subject demo">
       <div className="het-demo-head">
         <div>
-          <span className="het-kicker">Interactive cryptography</span>
-          <h2>One keeper, unlinkable IDs in every app</h2>
+          <span className="het-kicker">Try it live · Web Crypto HMAC-SHA256</span>
+          <h2>Watch every app receive a different ID</h2>
         </div>
         <p className="het-muted">
-          Switch between lives below or add a new one. Every pair of <code>(life, app)</code> produces a
-          different HMAC-SHA256 subject — no app can correlate your lives, and two apps cannot correlate you.
+          Pick any life below or add your own. Every <code>(life, app)</code> pair derives a unique
+          cryptographic subject — zero shared bytes across apps or lives.
         </p>
       </div>
 
@@ -132,19 +143,37 @@ export function PairwiseDemo() {
 
       <div className="het-matrix" role="tabpanel">
         <div className="het-matrix-meta">
-          <strong>{active.name}</strong>
+          <div className="het-matrix-who">
+            <strong>{active.name}</strong>
+            <span className="het-badge-ok">Unlinkable · 0 shared bytes</span>
+          </div>
           <code className="het-code-muted">{active.id ?? "root (keeper subject)"}</code>
         </div>
         <ul className="het-sub-list">
-          {DEMO_APPS.map((app) => (
-            <li key={app.id} className="het-sub-row">
-              <div className="het-sub-app">
-                <span className="het-sub-name">{app.name}</span>
-                <span className="het-sub-sector">{app.sector}</span>
-              </div>
-              <code className="het-sub-val">{subs[app.id] ?? "computing…"}</code>
-            </li>
-          ))}
+          {DEMO_APPS.map((app) => {
+            const val = subs[app.id];
+            return (
+              <li key={app.id} className="het-sub-row">
+                <div className="het-sub-app">
+                  <span className="het-sub-name">{app.name}</span>
+                  <span className="het-sub-sector">{app.sector}</span>
+                </div>
+                <div className="het-sub-actions">
+                  <code className="het-sub-val">{val ?? "computing…"}</code>
+                  {val && (
+                    <button
+                      type="button"
+                      className="het-copy-btn"
+                      onClick={() => copySub(app.id, val)}
+                      aria-label={`Copy ${app.name} pairwise subject`}
+                    >
+                      {copiedId === app.id ? "Copied" : "Copy"}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
@@ -156,13 +185,13 @@ export function PairwiseDemo() {
           id="het-demo-name"
           type="text"
           className="het-input"
-          placeholder="Add another life (e.g. Pen Name, Lab Robot)"
+          placeholder="Add a life (e.g. Pen Name, Lab Robot)…"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           maxLength={48}
         />
         <label className="sr-only" htmlFor="het-demo-kind">
-          Kind
+          New life kind
         </label>
         <select
           id="het-demo-kind"

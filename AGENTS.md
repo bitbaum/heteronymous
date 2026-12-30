@@ -64,9 +64,10 @@ into this file.
 
 <!-- fleet:rules:end -->
 
-# Morulia
+# Heteronymous
 
-The shared bitbaum sign-in, served at `morulia.orangecat.ch` (fleet `STACK.md`, "Identity"): one OIDC provider
+The shared bitbaum sign-in and heteronymous identity broker, served at
+`heteronymous.orangecat.ch` (fleet `STACK.md`, "Identity"): one OIDC provider
 that holds every sign-in provider's credentials once (`docs/providers.md`). Every
 accountkit app is a client of it through `SIGNIN_ISSUER`, `SIGNIN_CLIENT_ID`
 and `SIGNIN_CLIENT_SECRET`.
@@ -75,7 +76,8 @@ and `SIGNIN_CLIENT_SECRET`.
 
 - **A provider's email is never an identity.** No provider is asked for one;
   the stored user is `(provider, subject)` with a `.invalid` placeholder. Do
-  not add an `email` scope upstream, and never turn on account linking.
+  not add an `email` scope upstream, and never turn on implicit email linking
+  (`disableImplicitLinking: true`; explicit signed-in linking on `/account` only).
 - **The subject is pairwise.** Never hand an app the internal user id, a JWT
   access token carrying it, or any value that is the same across apps.
 - **`SIGNIN_PAIRWISE_SECRET` is never rotated.** Rotating it gives every
