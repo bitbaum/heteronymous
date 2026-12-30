@@ -206,6 +206,39 @@ async function signOutKeeper(
   }
 }
 
+/**
+ * Permanently delete the signed-in keeper, its linked provider rows, sessions
+ * and heteronym lives (requires explicit `confirm=yes` and same-origin POST).
+ * Useful both for full data deletion and for clearing an accidental duplicate
+ * keeper so its provider can be connected onto the primary keeper.
+ */
+async function deleteKeeper(
+  auth: SigninAuth,
+  origin: string,
+  request: Request,
+): Promise<Response> {
+  if (!sameOriginPost(origin, request)) {
+    return Response.redirect(`${origin}/account?error=delete_failed`, 303);
+  }
+  const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+  if (!session?.user) return Response.redirect(`${origin}/`, 303);
+  const form = await request.formData().catch(() => null);
+  if (String(form?.get("confirm") ?? "") !== "yes") {
+    return Response.redirect(`${origin}/account?error=delete_confirm`, 303);
+  }
+  try {
+    const response = await auth.api.deleteUser({
+      body: {},
+      headers: request.headers,
+      asResponse: true,
+    });
+    if (!response.ok) return Response.redirect(`${origin}/account?error=delete_failed`, 303);
+    return redirectWithCookies(`${origin}/?deleted=1`, response);
+  } catch {
+    return Response.redirect(`${origin}/account?error=delete_failed`, 303);
+  }
+}
+
 export function createSigninHandler(auth: SigninAuth, env: Env = process.env) {
   const origin = new URL(String(auth.options.baseURL)).origin;
   return async function handle(request: Request): Promise<Response> {
@@ -220,6 +253,8 @@ export function createSigninHandler(auth: SigninAuth, env: Env = process.env) {
       return limited(request, "credential") ?? unlinkProvider(auth, origin, request);
     if (pathname === "/account/sign-out" && request.method === "POST")
       return limited(request, "auth") ?? signOutKeeper(auth, origin, request);
+    if (pathname === "/account/delete" && request.method === "POST")
+      return limited(request, "credential") ?? deleteKeeper(auth, origin, request);
     if (pathname.startsWith("/api/auth/")) {
       const path = pathname.slice("/api/auth".length);
       if (!SERVER_TO_SERVER.has(path)) {

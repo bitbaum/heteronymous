@@ -81,6 +81,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
       }
     }
 
+    const deletedParam = params.deleted === "1";
+
     return (
       <main className="het-page" lang={lang}>
         <header className="het-nav">
@@ -100,6 +102,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
             )}
           </nav>
         </header>
+
+        {deletedParam && (
+          <p className="het-banner het-banner-ok" role="status">
+            Keeper deleted. Its sign-in providers are free to connect onto your main keeper.
+          </p>
+        )}
 
         <section className="het-hero">
           <div className="het-hero-copy">
