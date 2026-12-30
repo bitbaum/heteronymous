@@ -206,10 +206,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
                 <span className="het-kicker">Why heteronymity now</span>
                 <h2 id="why-heading">One master ID fails human privacy — and the agentic era</h2>
               </div>
-              <p className="het-lead het-section-lead">
-                The web assumed one person equals one email everywhere. That collapses privacy for
-                people and breaks completely once you also run studios, AI agents and robots.
-              </p>
+              <Link href="/philosophy" prefetch={false} className="het-btn-secondary">
+                Anonymous vs. Pseudonymous vs. Heteronymous →
+              </Link>
             </div>
             <div className="het-pillars">
               {WHY_PILLARS.map((pillar) => (
@@ -229,7 +228,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
                 <h2 id="compare-preview-heading">How Heteronymous compares</h2>
               </div>
               <Link href="/compare" prefetch={false} className="het-btn-secondary">
-                Full 7-platform comparison →
+                Full 9-platform comparison →
               </Link>
             </div>
             <div className="het-table-wrap" role="region" aria-label="Comparison preview" tabIndex={0}>
@@ -242,9 +241,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
                     <th scope="col" className="het-col-ours">
                       Heteronymous + AccountKit
                     </th>
-                    <th scope="col">Clerk</th>
-                    <th scope="col">Auth0</th>
-                    <th scope="col">Supabase Auth</th>
+                    <th scope="col">
+                      <a href="https://clerk.com" target="_blank" rel="noopener noreferrer" className="het-ext-link">
+                        Clerk ↗
+                      </a>
+                    </th>
+                    <th scope="col">
+                      <a href="https://auth0.com" target="_blank" rel="noopener noreferrer" className="het-ext-link">
+                        Auth0 ↗
+                      </a>
+                    </th>
+                    <th scope="col">
+                      <a href="https://supabase.com/auth" target="_blank" rel="noopener noreferrer" className="het-ext-link">
+                        Supabase Auth ↗
+                      </a>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
