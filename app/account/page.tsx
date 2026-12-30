@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CLIENT_APPS } from "@/lib/clients";
-import { readConfig } from "@/lib/config";
+import { isAliasHost, readConfig } from "@/lib/config";
 import { COPY, pickLang } from "@/lib/copy";
 import { getDb } from "@/lib/db/client";
 import { HETERONYM_KINDS, listKeeperLives } from "@/lib/lives";
@@ -28,6 +28,9 @@ export default async function AccountPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const reqHeaders = await headers();
+  const config = readConfig(process.env);
+  const reqHost = reqHeaders.get("x-forwarded-host") || reqHeaders.get("host");
+  if (isAliasHost(reqHost, config.url)) redirect(`${config.url}/account`);
   const lang = pickLang(reqHeaders.get("accept-language"));
   const t = COPY[lang];
   const auth = await getAuth();
@@ -48,7 +51,6 @@ export default async function AccountPage({
   const enabled = enabledUpstreams(process.env);
   const labelFor = (id: string) => UPSTREAMS.find((u) => u.id === id)?.label ?? id;
 
-  const config = readConfig(process.env);
   const previewApps = CLIENT_APPS.filter((a) => SHOWCASE_APP_IDS.has(a.id));
   const lives = await listKeeperLives(
     getDb(),

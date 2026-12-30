@@ -45,6 +45,29 @@ export function usableOrigin(value: string): string | null {
   return url.origin;
 }
 
+/**
+ * True when a request arrived on a public alias host (such as
+ * `heteronymous.orangecat.ch`) while `SIGNIN_URL` is still another public
+ * issuer origin. Local loopback hosts are never treated as aliases so dev and
+ * test harnesses on localhost/127.0.0.1 keep submitting forms directly.
+ */
+export function isAliasHost(requestHost: string | null | undefined, issuerOrigin: string): boolean {
+  const raw = requestHost?.split(",")[0]?.trim().toLowerCase() ?? "";
+  if (!raw) return false;
+  let issuer: URL;
+  try {
+    issuer = new URL(issuerOrigin);
+  } catch {
+    return false;
+  }
+  const issuerHost = issuer.host.toLowerCase();
+  if (raw === issuerHost) return false;
+  const hostname = raw.replace(/:\d+$/, "");
+  const isLoopback = (h: string) => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+  if (isLoopback(hostname) || isLoopback(issuer.hostname.toLowerCase())) return false;
+  return true;
+}
+
 function secretFrom(
   name: string,
   value: string,
