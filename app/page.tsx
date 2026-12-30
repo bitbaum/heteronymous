@@ -12,6 +12,7 @@ import {
 } from "@/lib/login";
 import { enabledUpstreams } from "@/lib/upstreams";
 import { getAuth } from "@/lib/server";
+import { CAPABILITY_GROUPS, COMPARISON_ROWS, WHY_PILLARS } from "@/lib/showcase";
 import { PairwiseDemo } from "./PairwiseDemo";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +83,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
           </a>
           <nav className="het-nav-links" aria-label="Primary">
             <a href="#playground">Playground</a>
-            <a href="https://bitbaum.orangecat.ch/packages/accountkit/">AccountKit</a>
+            <a href="#why">Why heteronymity</a>
+            <a href="#capabilities">AccountKit</a>
+            <a href="#compare">Compare</a>
             <a href="/privacy">{t.privacy}</a>
             {signedIn && (
               <a href="/account" className="het-nav-cta">
@@ -164,8 +167,94 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
           <PairwiseDemo />
         </section>
 
+        <section id="why" className="het-section" aria-labelledby="why-heading">
+          <span className="het-kicker">Why heteronymity now</span>
+          <h2 id="why-heading">One master ID breaks human privacy — and the agentic era</h2>
+          <p className="het-lead het-section-lead">
+            The internet was built on an unspoken assumption: one person, one email, one profile
+            everywhere. That assumption is failing humans and makes no sense at all once you also
+            run studios, AI agents and robots.
+          </p>
+          <div className="het-pillars">
+            {WHY_PILLARS.map((pillar) => (
+              <article key={pillar.number} className="het-pillar">
+                <span className="het-pillar-num">{pillar.number}</span>
+                <h3>{pillar.title}</h3>
+                <p>{pillar.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="capabilities" className="het-section" aria-labelledby="caps-heading">
+          <span className="het-kicker">Powered by @bitbaum/accountkit</span>
+          <h2 id="caps-heading">Every sign-in method and every edge case, in one package</h2>
+          <p className="het-lead het-section-lead">
+            Built on top of Better Auth, Drizzle ORM and Postgres so every product shares the exact
+            same battle-tested sign-in, recovery, passkey, 2FA, linking and heteronym experience.
+          </p>
+          <div className="het-caps-grid">
+            {CAPABILITY_GROUPS.map((group) => (
+              <article key={group.title} className="het-cap-card">
+                <span className="het-kicker">{group.kicker}</span>
+                <h3>{group.title}</h3>
+                <ul className="het-check-list">
+                  {group.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="compare" className="het-section" aria-labelledby="compare-heading">
+          <span className="het-kicker">How it compares</span>
+          <h2 id="compare-heading">Heteronymous + AccountKit vs. mainstream auth platforms</h2>
+          <p className="het-lead het-section-lead">
+            We build directly on open-source Better Auth for low-level primitives and add what no
+            hosted auth vendor ships: a zero-PII pairwise OIDC broker, native heteronym circles,
+            atomic handovers, and 8-language ready-to-ship screens.
+          </p>
+          <div className="het-table-wrap" role="region" aria-label="Competitor comparison">
+            <table className="het-table">
+              <thead>
+                <tr>
+                  <th scope="col">Capability</th>
+                  <th scope="col" className="het-col-ours">Heteronymous + AccountKit</th>
+                  <th scope="col">Clerk</th>
+                  <th scope="col">Auth0</th>
+                  <th scope="col">Supabase Auth</th>
+                  <th scope="col">Better Auth (raw)</th>
+                  <th scope="col">Auth.js / NextAuth</th>
+                  <th scope="col">Keycloak</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.feature}>
+                    <th scope="row">{row.feature}</th>
+                    <td className="het-col-ours">{row.heteronymous}</td>
+                    <td>{row.clerk}</td>
+                    <td>{row.auth0}</td>
+                    <td>{row.supabase}</td>
+                    <td>{row.betterAuth}</td>
+                    <td>{row.authjs}</td>
+                    <td>{row.keycloak}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="het-note het-table-note">
+            Based on each platform’s default documented architecture and public tiers. Hosted
+            vendors remain strong choices when you specifically need managed enterprise SAML/SCIM
+            (Auth0) or turnkey SaaS org billing widgets (Clerk).
+          </p>
+        </section>
+
         <section className="het-section" aria-labelledby="guarantees-heading">
-          <span className="het-kicker">Architecture</span>
+          <span className="het-kicker">Security guarantees</span>
           <h2 id="guarantees-heading">Built so no database can track you across apps</h2>
           <div className="het-grid">
             {GUARANTEES.map((item) => (
@@ -183,8 +272,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
             <h2 id="dev-heading">Drop into any Postgres + Next.js app in five lines</h2>
             <p className="het-muted">
               Every bitbaum product runs on <code>@bitbaum/accountkit</code>: passkey autofill,
-              TOTP 2FA, magic links + 6-digit codes, Lightning login, device pairing, step-up
-              freshness, and heteronym circles.
+              clear sign-in guidance, TOTP 2FA, magic links + 6-digit codes, Lightning login,
+              device pairing, step-up freshness, and one-click heteronym switching.
             </p>
             <div className="het-hero-actions">
               <a
@@ -202,8 +291,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
             </div>
           </div>
           <pre className="het-code-block">
-            <code>{`import { createHeteronyms } from "@bitbaum/accountkit/heteronyms";
-import { createAuthRuntime } from "@bitbaum/accountkit/auth/next";
+            <code>{`import { createAuthRuntime } from "@bitbaum/accountkit/auth/next";
 
 export const { GET, POST, getSession } = createAuthRuntime({
   site: {
@@ -212,6 +300,7 @@ export const { GET, POST, getSession } = createAuthRuntime({
     slug: "example",
   },
   identify: "clear",
+  heteronyms: { run },
   mail,
   getDatabase,
   isDatabaseConfigured,
