@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy · bitbaum sign-in",
-  description: "What this sign-in service stores, what it gives each app, and how to have it deleted.",
+  title: "Privacy · Heteronymous",
+  description: "What Heteronymous stores, what it gives each app, and how to have it deleted.",
   robots: { index: true, follow: false },
 };
 
@@ -16,9 +16,10 @@ export default function Privacy() {
     <main className="privacy">
       <h1>Privacy</h1>
       <p>
-        This service signs you in to bitbaum apps with an account you already have elsewhere
+        Heteronymous signs you in to bitbaum apps with an account you already have elsewhere
         (Google, Microsoft, Facebook, GitHub and others; the sign-in page shows the ones switched
-        on). It keeps as little as it can, and it gives every app a different identifier for you.
+        on). It keeps as little as it can, lets you link your own sign-in methods explicitly, and
+        gives every app a different identifier for you.
       </p>
 
       <h2>What we ask the provider for</h2>
@@ -36,10 +37,16 @@ export default function Privacy() {
       {/* lib/db/schema.ts, lib/upstreams.ts pseudonymousUser, lib/auth.ts databaseHooks. */}
       <ul>
         <li>
-          <strong>Accounts.</strong> One row per provider identity: the provider&apos;s name and its
-          identifier for you. Your name and picture are not stored, and the email field holds a
-          placeholder made from that identifier, which cannot receive mail. The provider&apos;s
-          access, refresh and ID tokens are removed before the row is written.
+          <strong>Accounts.</strong> One row per connected provider identity: the provider&apos;s
+          name and its identifier for you. Your name and picture are not stored, and the email field
+          holds a placeholder made from that identifier, which cannot receive mail. The
+          provider&apos;s access, refresh and ID tokens are removed before the row is written. Two
+          providers are never merged by email; you link another provider only while signed in.
+        </li>
+        <li>
+          <strong>Heteronym lives.</strong> If you create additional lives on your keeper dashboard,
+          we store the private label, kind and optional note you gave each life, plus its generated{" "}
+          <code>life_&lt;uuid&gt;</code> identifier.
         </li>
         <li>
           <strong>Sessions.</strong> While you are signed in here, a session row holds a random
@@ -64,11 +71,12 @@ export default function Privacy() {
       {/* lib/subject.ts pairwiseSub, lib/auth.ts appScopedEmail. */}
       <p>
         A <strong>pairwise subject</strong>: an identifier computed from the app&apos;s address and
-        your account here, different for every app. Two apps comparing their records cannot tell they
-        hold the same person. An app that asks for an email address gets a placeholder made for that
-        app alone, which cannot receive mail. The app is also told the name of the provider you chose
-        (&quot;Google&quot;, &quot;GitHub&quot;), so that its account page can show you how you signed in. No app
-        receives your name, your picture, your provider identifier or your provider&apos;s email.
+        your account (or chosen life) here, different for every app. Two apps comparing their
+        records cannot tell they hold the same person. An app that asks for an email address gets a
+        placeholder made for that app alone, which cannot receive mail. The app is also told the
+        name of the provider you chose (&quot;Google&quot;, &quot;GitHub&quot;), so that its account
+        page can show you how you signed in. No app receives your name, your picture, your provider
+        identifier or your provider&apos;s email.
       </p>
 
       <h2>Cookies</h2>
@@ -79,16 +87,17 @@ export default function Privacy() {
       </p>
 
       <h2>Deleting your data</h2>
-      {/* lib/auth.ts user.deleteUser; account and session rows cascade with the user. */}
+      {/* lib/auth.ts user.deleteUser; account, session and heteronym_life rows cascade with the user. */}
       <p>
-        Deleting your account here removes its provider identities and sessions with it, and every
-        app&apos;s identifier for you stops working. To ask for that, or for a copy of what we hold,
-        write to <a href="mailto:cato@orangecat.ch?subject=bitbaum%20sign-in%20data">cato@orangecat.ch</a>.
+        Deleting your account here removes its provider identities, lives and sessions with it, and
+        every app&apos;s identifier for you stops working. To ask for that, or for a copy of what we
+        hold, write to{" "}
+        <a href="mailto:cato@orangecat.ch?subject=Heteronymous%20data">cato@orangecat.ch</a>.
         Each app keeps its own account for you; delete that in the app itself.
       </p>
 
       <p className="small">
-        <a href="/">bitbaum sign-in</a>
+        <a href="/">Heteronymous</a>
       </p>
     </main>
   );

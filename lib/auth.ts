@@ -61,7 +61,7 @@ export async function createSigninAuth(options: CreateSigninAuthOptions) {
   const providers = await socialProviders(env);
 
   return betterAuth({
-    appName: "bitbaum sign-in",
+    appName: "Heteronymous",
     baseURL: config.url,
     basePath: "/api/auth",
     secret: config.secret,
@@ -75,10 +75,16 @@ export async function createSigninAuth(options: CreateSigninAuthOptions) {
     socialProviders: providers,
     account: {
       accountLinking: {
-        // An address is never an identity. Each (provider, subject) is its own
-        // person here; nothing joins two of them.
-        enabled: false,
+        // Explicit linking only: a signed-in keeper may connect Google, GitHub,
+        // Discord, etc. to their root so every provider lands in one keeper.
+        // Because we never ask providers for email (emailVerified is false),
+        // trustedProviders lists configured providers so explicit signed-in
+        // linking succeeds, while disableImplicitLinking guarantees signed-out
+        // sign-ins never merge by email.
+        enabled: true,
         disableImplicitLinking: true,
+        allowDifferentEmails: true,
+        trustedProviders: Object.keys(providers),
       },
       encryptOAuthTokens: true,
     },

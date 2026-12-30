@@ -53,8 +53,9 @@ export const COPY: Record<Lang, Copy> = {
     backTo: "Back to {app}",
     otherWays: "Another way to sign in",
     privacy: "Privacy",
-    landingTitle: "bitbaum sign-in",
-    landingBody: "This page signs you in to a bitbaum app. Start from the app: choose its “Continue with …” button on its sign-in page.",
+    landingTitle: "Identity without a master number",
+    landingBody:
+      "Hold as many full, independent lives as you want — human, studio, pen name, agent or robot. Connect your sign-in providers once, and every app receives a different, unlinkable identifier.",
     problemTitle: "Sign-in did not finish",
     problemAdvice: "Go back to the app you came from and choose the button again. Nothing was shared.",
     problem: {
@@ -73,8 +74,9 @@ export const COPY: Record<Lang, Copy> = {
     backTo: "Zurück zu {app}",
     otherWays: "Auf anderem Weg anmelden",
     privacy: "Datenschutz",
-    landingTitle: "bitbaum-Anmeldung",
-    landingBody: "Hier melden Sie sich bei einer bitbaum-App an. Beginnen Sie in der App: wählen Sie auf deren Anmeldeseite «Weiter mit …».",
+    landingTitle: "Identität ohne Stammnummer",
+    landingBody:
+      "Führen Sie so viele eigenständige Leben, wie Sie möchten — Mensch, Studio, Pseudonym, Agent oder Roboter. Verbinden Sie Ihre Anmeldewege einmal, und jede App erhält eine eigene, unverknüpfbare Kennung.",
     problemTitle: "Die Anmeldung wurde nicht abgeschlossen",
     problemAdvice: "Gehen Sie zurück zur App, von der Sie kommen, und wählen Sie den Knopf nochmals. Es wurde nichts weitergegeben.",
     problem: {
@@ -93,8 +95,9 @@ export const COPY: Record<Lang, Copy> = {
     backTo: "Retour à {app}",
     otherWays: "Se connecter autrement",
     privacy: "Confidentialité",
-    landingTitle: "Connexion bitbaum",
-    landingBody: "Cette page vous connecte à une application bitbaum. Commencez depuis l’application : choisissez « Continuer avec … » sur sa page de connexion.",
+    landingTitle: "L’identité sans numéro maître",
+    landingBody:
+      "Menez autant de vies indépendantes que vous le souhaitez — humain, studio, nom de plume, agent ou robot. Reliez vos méthodes de connexion une fois, et chaque application reçoit un identifiant distinct et non corrélable.",
     problemTitle: "La connexion n’a pas abouti",
     problemAdvice: "Retournez à l’application d’où vous venez et choisissez de nouveau le bouton. Rien n’a été transmis.",
     problem: {
@@ -113,8 +116,9 @@ export const COPY: Record<Lang, Copy> = {
     backTo: "Torna a {app}",
     otherWays: "Accedi in un altro modo",
     privacy: "Privacy",
-    landingTitle: "Accesso bitbaum",
-    landingBody: "Questa pagina ti fa accedere a un’app bitbaum. Parti dall’app: scegli «Continua con …» nella sua pagina di accesso.",
+    landingTitle: "Identità senza numero unico",
+    landingBody:
+      "Tieni quante vite indipendenti vuoi — persona, studio, pseudonimo, agente o robot. Collega i tuoi metodi di accesso una sola volta: ogni app riceve un identificativo diverso e non collegabile.",
     problemTitle: "L’accesso non si è concluso",
     problemAdvice: "Torna all’app da cui arrivi e scegli di nuovo il pulsante. Non è stato condiviso nulla.",
     problem: {
@@ -133,8 +137,9 @@ export const COPY: Record<Lang, Copy> = {
     backTo: "Назад в {app}",
     otherWays: "Войти другим способом",
     privacy: "Конфиденциальность",
-    landingTitle: "Вход bitbaum",
-    landingBody: "Эта страница выполняет вход в приложение bitbaum. Начните из приложения: выберите «Продолжить через …» на его странице входа.",
+    landingTitle: "Идентичность без единого номера",
+    landingBody:
+      "Ведите сколько угодно независимых жизней — человек, студия, псевдоним, агент или робот. Подключите способы входа один раз, и каждое приложение получит отдельный несвязываемый идентификатор.",
     problemTitle: "Вход не завершён",
     problemAdvice: "Вернитесь в приложение, откуда вы пришли, и нажмите кнопку ещё раз. Ничего не было передано.",
     problem: {
@@ -153,8 +158,9 @@ export const COPY: Record<Lang, Copy> = {
     backTo: "Enavos tar {app}",
     otherWays: "S'annunziar autramain",
     privacy: "Protecziun da datas",
-    landingTitle: "Annunzia bitbaum",
-    landingBody: "Questa pagina Vus annunzia tar ina app bitbaum. Cumenzai en l’app: tscherni «Vinavant cun …» sin sia pagina d’annunzia.",
+    landingTitle: "Identitad senza numer universal",
+    landingBody:
+      "Mainai tantas vidas independentas sco Vus vulais — uman, studio, pseudonim, agent u robot. Colliai voss meds d’annunzia ina giada, e mintga app survegn in identificatur separà e betg colliabel.",
     problemTitle: "L’annunzia n’è betg vegnida terminada",
     problemAdvice: "Turnai a l’app da la quala Vus vegnis e tscherni anc ina giada il buttun. I n’è vegnì surdà nagut.",
     problem: {

@@ -44,9 +44,26 @@ async function metadata(body: unknown): Promise<Response> {
 }
 
 /**
- * The sign-in page posts here: provider + the signed authorize query. The
- * signed query is what lets the provider's callback resume the app's
- * authorize request (oauth-provider verifies its signature).
+ * Verify that a mutating form POST originates from this service's own origin.
+ */
+function sameOriginPost(origin: string, request: Request): boolean {
+  const from = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  return from === origin && (!site || site === "same-origin");
+}
+
+function redirectWithCookies(location: string, source: Response): Response {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const cookie of source.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
+  return new Response(null, { status: 303, headers });
+}
+
+/**
+ * The sign-in page posts here:
+ * - OIDC app flow: `provider` + signed `oauth_query` (resumes app's authorize request).
+ * - Direct Heteronymous sign-in: `provider` + `mode=direct` (lands on `/account`).
+ * - Explicit root-keeper link: `provider` + `mode=link` while signed in (attaches
+ *   another provider to this keeper so Google, GitHub, Discord, etc. share one root).
  */
 async function start(
   auth: SigninAuth,
@@ -58,14 +75,63 @@ async function start(
   // is built from the public origin.
   const problem = (error: string) =>
     Response.redirect(`${origin}/problem?error=${encodeURIComponent(error)}`, 303);
-  // Only this service's own page may start a sign-in.
-  const from = request.headers.get("origin");
-  const site = request.headers.get("sec-fetch-site");
-  if (from !== origin || (site && site !== "same-origin")) return problem("start_failed");
+  if (!sameOriginPost(origin, request)) return problem("start_failed");
+
   const form = await request.formData().catch(() => null);
   const provider = String(form?.get("provider") ?? "");
   const oauthQuery = String(form?.get("oauth_query") ?? "");
-  if (!upstreamById(provider, env) || !oauthQuery) return problem("unknown_provider");
+  const mode = String(form?.get("mode") ?? "");
+
+  if (!upstreamById(provider, env)) return problem("unknown_provider");
+
+  // Explicit linking of an additional provider to the signed-in keeper.
+  if (!oauthQuery && mode === "link") {
+    const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+    if (!session?.user) return Response.redirect(`${origin}/`, 303);
+    let response: Response;
+    try {
+      response = await auth.api.linkSocialAccount({
+        body: {
+          provider,
+          callbackURL: `/account?linked=${encodeURIComponent(provider)}`,
+          errorCallbackURL: "/account?error=link_failed",
+        },
+        headers: request.headers,
+        asResponse: true,
+      });
+    } catch {
+      return Response.redirect(`${origin}/account?error=link_failed`, 303);
+    }
+    const answer = (await response.json().catch(() => null)) as { url?: string } | null;
+    if (!response.ok || !answer?.url) {
+      return Response.redirect(`${origin}/account?error=link_failed`, 303);
+    }
+    return redirectWithCookies(withoutClaimsRequest(answer.url), response);
+  }
+
+  // Direct sign-in to Heteronymous's own keeper dashboard.
+  if (!oauthQuery && mode === "direct") {
+    let response: Response;
+    try {
+      response = await auth.api.signInSocial({
+        body: {
+          provider,
+          callbackURL: "/account",
+          errorCallbackURL: "/problem",
+        },
+        headers: request.headers,
+        asResponse: true,
+      });
+    } catch {
+      return problem("start_failed");
+    }
+    const answer = (await response.json().catch(() => null)) as { url?: string } | null;
+    if (!response.ok || !answer?.url) return problem("start_failed");
+    return redirectWithCookies(withoutClaimsRequest(answer.url), response);
+  }
+
+  if (!oauthQuery) return problem("unknown_provider");
+
   // `oauth_query` is read by oauth-provider's hook on this endpoint (it checks
   // the signature); the core body type does not name it.
   const body = { provider, callbackURL: "/", errorCallbackURL: "/problem", oauth_query: oauthQuery };
@@ -81,9 +147,63 @@ async function start(
   }
   const answer = (await response.json().catch(() => null)) as { url?: string } | null;
   if (!response.ok || !answer?.url) return problem("start_failed");
-  const headers = new Headers({ Location: withoutClaimsRequest(answer.url), "Cache-Control": "no-store" });
-  for (const cookie of response.headers.getSetCookie()) headers.append("Set-Cookie", cookie);
-  return new Response(null, { status: 303, headers });
+  return redirectWithCookies(withoutClaimsRequest(answer.url), response);
+}
+
+/** Unlink one provider from the signed-in keeper; never allows removing the last way in. */
+async function unlinkProvider(
+  auth: SigninAuth,
+  origin: string,
+  request: Request,
+): Promise<Response> {
+  if (!sameOriginPost(origin, request)) {
+    return Response.redirect(`${origin}/account?error=unlink_failed`, 303);
+  }
+  const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+  if (!session?.user) return Response.redirect(`${origin}/`, 303);
+  const form = await request.formData().catch(() => null);
+  const provider = String(form?.get("provider") ?? "").trim();
+  const accountId = String(form?.get("account_id") ?? "").trim();
+  if (!provider) return Response.redirect(`${origin}/account?error=unlink_failed`, 303);
+
+  const accounts = await auth.api
+    .listUserAccounts({ headers: request.headers })
+    .catch(() => []);
+  if (!Array.isArray(accounts) || accounts.length < 2) {
+    return Response.redirect(`${origin}/account?error=last_provider`, 303);
+  }
+  const target = accounts.find(
+    (a) =>
+      (accountId && (a.id === accountId || a.accountId === accountId)) ||
+      (!accountId && a.providerId === provider),
+  );
+  if (!target) return Response.redirect(`${origin}/account?error=unlink_failed`, 303);
+  try {
+    await auth.api.unlinkAccount({
+      body: { accountId: target.id },
+      headers: request.headers,
+    });
+  } catch {
+    return Response.redirect(`${origin}/account?error=unlink_failed`, 303);
+  }
+  return Response.redirect(`${origin}/account?unlinked=${encodeURIComponent(target.providerId)}`, 303);
+}
+
+async function signOutKeeper(
+  auth: SigninAuth,
+  origin: string,
+  request: Request,
+): Promise<Response> {
+  if (!sameOriginPost(origin, request)) return Response.redirect(`${origin}/`, 303);
+  try {
+    const response = await auth.api.signOut({
+      headers: request.headers,
+      asResponse: true,
+    });
+    return redirectWithCookies(`${origin}/`, response);
+  } catch {
+    return Response.redirect(`${origin}/`, 303);
+  }
 }
 
 export function createSigninHandler(auth: SigninAuth, env: Env = process.env) {
@@ -96,6 +216,10 @@ export function createSigninHandler(auth: SigninAuth, env: Env = process.env) {
       return metadata(await auth.api.getOAuthServerConfig({ headers: request.headers }));
     if (pathname === "/start" && request.method === "POST")
       return limited(request, "credential") ?? start(auth, env, origin, request);
+    if (pathname === "/account/unlink" && request.method === "POST")
+      return limited(request, "credential") ?? unlinkProvider(auth, origin, request);
+    if (pathname === "/account/sign-out" && request.method === "POST")
+      return limited(request, "auth") ?? signOutKeeper(auth, origin, request);
     if (pathname.startsWith("/api/auth/")) {
       const path = pathname.slice("/api/auth".length);
       if (!SERVER_TO_SERVER.has(path)) {
