@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SiteFooter, SiteMasthead, type LinkProps } from "@bitbaum/sitekit/react";
 import { brand, siteChrome } from "@/lib/brand";
 import { HeteronymousMark } from "./HeteronymousMark";
+import { ThemeToggle } from "./ThemeToggle";
 
 function ShellLink(props: LinkProps) {
   return <Link prefetch={false} {...props} />;
@@ -34,14 +35,19 @@ export function HeteronymousShell({
     </span>
   );
 
-  const actionNode = signedIn ? (
-    <Link href="/account" prefetch={false} className="het-nav-action het-nav-action-signed">
-      Your lives
-    </Link>
-  ) : (
-    <Link href="/#sign-in" prefetch={false} className="het-nav-action">
-      Sign in
-    </Link>
+  const actionNode = (
+    <span className="het-nav-actions">
+      <ThemeToggle />
+      {signedIn ? (
+        <Link href="/account" prefetch={false} className="het-nav-action het-nav-action-signed">
+          Your lives
+        </Link>
+      ) : (
+        <Link href="/#sign-in" prefetch={false} className="het-nav-action">
+          Sign in
+        </Link>
+      )}
+    </span>
   );
 
   return (

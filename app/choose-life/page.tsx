@@ -6,17 +6,24 @@ import { clientApp } from "@/lib/clients";
 import { readConfig } from "@/lib/config";
 import { COPY, fill, pickLangFor } from "@/lib/copy";
 import { getDb } from "@/lib/db/client";
-import { isShadowUserId, listKeeperLives } from "@/lib/lives";
+import { HETERONYM_KINDS, isShadowUserId, listKeeperLives, MAX_LIVES } from "@/lib/lives";
 import { requestingClientId, signedOAuthQuery, type PageSearchParams } from "@/lib/login";
 import { getAuth } from "@/lib/server";
 import { HeteronymousMark } from "../HeteronymousMark";
 
 export const dynamic = "force-dynamic";
 
+const LIFE_ERRORS: Record<string, string> = {
+  invalid_name: "Enter a name between 1 and 80 characters.",
+  invalid_kind: "Choose a valid identity kind.",
+  limit_reached: "This keeper has reached the limit of 25 lives.",
+};
+
 /**
  * OIDC postLogin life picker: shown ONLY when a signed-in keeper holds more
- * than one life (root + at least one heteronym). Each button posts directly to
- * `/choose-life/select` with the signed `oauth_query` — zero JavaScript needed.
+ * than one life (root + at least one heteronym). Every action — selecting an
+ * existing life OR creating a brand-new life inline — posts directly to
+ * `/choose-life/select` with the signed `oauth_query` (zero JS required).
  */
 export default async function ChooseLifePage({
   searchParams,
@@ -38,6 +45,8 @@ export default async function ChooseLifePage({
 
   const config = readConfig(process.env);
   const lives = await listKeeperLives(getDb(), session.user.id, config.pairwiseSecret, [app]);
+  const lifeError = typeof params.life_error === "string" ? params.life_error : null;
+  const canCreate = lives.length - 1 < MAX_LIVES;
   const style = app.accent ? ({ "--client-accent": app.accent } as CSSProperties) : undefined;
 
   return (
@@ -55,12 +64,15 @@ export default async function ChooseLifePage({
           <span className="client-name">{app.name}</span>
         </header>
 
-        <span className="het-kicker">Choose a life</span>
+        <span className="het-kicker">{t.chooseLifeKicker}</span>
         <h1>{fill(t.continueTo, { app: app.name })}</h1>
-        <p>
-          Pick which life signs in to {app.name}. Each life receives its own unlinkable pairwise
-          identifier — {app.name} cannot tell two of your lives belong to the same keeper.
-        </p>
+        <p>{fill(t.chooseLifeIntro, { app: app.name })}</p>
+
+        {lifeError && LIFE_ERRORS[lifeError] && (
+          <p className="het-banner het-banner-error" role="alert">
+            {LIFE_ERRORS[lifeError]}
+          </p>
+        )}
 
         <ul className="het-choose-list">
           {lives.map((life) => {
@@ -73,11 +85,13 @@ export default async function ChooseLifePage({
                   <button type="submit" className="het-choose-btn">
                     <span className="het-choose-head">
                       <strong>{life.name}</strong>
-                      <span className="het-tag">{life.isRoot ? "root" : life.kind}</span>
+                      <span className="het-tag">
+                        {life.isRoot ? t.chooseLifeRootTag : life.kind}
+                      </span>
                     </span>
                     {life.note && <span className="het-choose-note">{life.note}</span>}
                     <code className="het-choose-sub">
-                      {app.name} ID: {sub.slice(0, 20)}…
+                      {fill(t.chooseLifeIdLabel, { app: app.name })}: {sub.slice(0, 20)}…
                     </code>
                   </button>
                 </form>
@@ -86,9 +100,48 @@ export default async function ChooseLifePage({
           })}
         </ul>
 
+        {canCreate && (
+          <details className="het-choose-create" open={Boolean(lifeError)}>
+            <summary>{fill(t.chooseLifeCreateToggle, { app: app.name })}</summary>
+            <form method="post" action="/choose-life/select" className="het-form-fields">
+              <input type="hidden" name="oauth_query" value={query} />
+              <div className="het-field">
+                <label htmlFor="choose-create-name">{t.chooseLifeCreateName}</label>
+                <input
+                  id="choose-create-name"
+                  name="create_name"
+                  type="text"
+                  required
+                  maxLength={80}
+                  placeholder={t.chooseLifeCreatePlaceholder}
+                  className="het-input"
+                />
+              </div>
+              <div className="het-field">
+                <label htmlFor="choose-create-kind">{t.chooseLifeCreateKind}</label>
+                <select
+                  id="choose-create-kind"
+                  name="create_kind"
+                  className="het-select"
+                  defaultValue="human"
+                >
+                  {HETERONYM_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className="het-btn-primary">
+                {t.chooseLifeCreateSubmit}
+              </button>
+            </form>
+          </details>
+        )}
+
         <p className="small">
           <Link href="/account" prefetch={false}>
-            Manage or create lives →
+            {t.chooseLifeManageLink}
           </Link>
         </p>
 
