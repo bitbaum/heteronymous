@@ -298,9 +298,10 @@ export async function createBroker(
   const database = await createDatabase();
   const auth = await createSigninAuth({
     database: drizzleAdapter(database.db, { provider: "pg", schema }),
+    db: database.db,
     env,
   });
-  const handle = createSigninHandler(auth, env);
+  const handle = createSigninHandler(auth, env, database.db);
   // On the box /api/providers is a Next route (app/api/providers/route.ts),
   // not part of the sign-in handler. accountkit >=0.35 reads it to decide
   // whether an app shows the sign-in button, so the harness serves it too.

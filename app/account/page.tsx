@@ -53,6 +53,7 @@ export default async function AccountPage({
   const unlinkedParam = typeof params.unlinked === "string" ? params.unlinked : null;
   const errorParam = typeof params.error === "string" ? params.error : null;
   const createdParam = params.created === "1";
+  const updatedParam = params.updated === "1";
   const removedParam = params.removed === "1";
 
   const accounts = (await auth.api
@@ -110,12 +111,18 @@ export default async function AccountPage({
         )}
         {createdParam && (
           <p className="het-banner het-banner-ok" role="status">
-            New life created with its own unlinkable pairwise IDs.
+            New life created with its own unlinkable pairwise IDs. Signing into any connected app
+            will now let you pick which life enters.
+          </p>
+        )}
+        {updatedParam && (
+          <p className="het-banner het-banner-ok" role="status">
+            Life updated. Its pairwise identifiers stayed unchanged.
           </p>
         )}
         {removedParam && (
           <p className="het-banner het-banner-ok" role="status">
-            Life removed.
+            Life removed and its active app sessions revoked.
           </p>
         )}
 
@@ -173,7 +180,8 @@ export default async function AccountPage({
             <h2 id="lives-heading">Your lives ({lives.length})</h2>
             <p className="het-muted">
               Each life has its own <code>life_&lt;uuid&gt;</code> namespace and receives completely
-              different pairwise subjects per app.
+              different pairwise subjects per app. When you hold more than one life, signing in to
+              any connected app lets you pick which life enters.
             </p>
 
             <ul className="het-lives-list">
@@ -186,13 +194,15 @@ export default async function AccountPage({
                       {life.note && <span className="het-sub-sector">{life.note}</span>}
                     </div>
                     {!life.isRoot && life.id && (
-                      <form method="post" action="/account/lives">
-                        <input type="hidden" name="action" value="delete" />
-                        <input type="hidden" name="life_id" value={life.id} />
-                        <button type="submit" className="het-btn-quiet">
-                          Remove
-                        </button>
-                      </form>
+                      <div className="het-life-actions">
+                        <form method="post" action="/account/lives">
+                          <input type="hidden" name="action" value="delete" />
+                          <input type="hidden" name="life_id" value={life.id} />
+                          <button type="submit" className="het-btn-quiet">
+                            Remove
+                          </button>
+                        </form>
+                      </div>
                     )}
                   </div>
                   <div className="het-life-subs">
@@ -203,6 +213,61 @@ export default async function AccountPage({
                       </div>
                     ))}
                   </div>
+                  {!life.isRoot && life.id && (
+                    <details className="het-edit-life">
+                      <summary>Edit name, kind, or note</summary>
+                      <form method="post" action="/account/lives" className="het-form-fields">
+                        <input type="hidden" name="action" value="update" />
+                        <input type="hidden" name="life_id" value={life.id} />
+                        <div className="het-field">
+                          <label htmlFor={`edit-name-${life.id}`}>Name</label>
+                          <input
+                            id={`edit-name-${life.id}`}
+                            name="name"
+                            type="text"
+                            required
+                            maxLength={80}
+                            defaultValue={life.name}
+                            className="het-input"
+                          />
+                        </div>
+                        <div className="het-field-row">
+                          <div className="het-field">
+                            <label htmlFor={`edit-kind-${life.id}`}>Kind</label>
+                            <select
+                              id={`edit-kind-${life.id}`}
+                              name="kind"
+                              className="het-select"
+                              defaultValue={life.kind}
+                            >
+                              {HETERONYM_KINDS.map((k) => (
+                                <option key={k} value={k}>
+                                  {k}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="het-field">
+                            <label htmlFor={`edit-note-${life.id}`}>Private note</label>
+                            <input
+                              id={`edit-note-${life.id}`}
+                              name="note"
+                              type="text"
+                              maxLength={80}
+                              defaultValue={life.note ?? ""}
+                              placeholder="Only you see this"
+                              className="het-input"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <button type="submit" className="het-btn-secondary">
+                            Save changes
+                          </button>
+                        </div>
+                      </form>
+                    </details>
+                  )}
                 </li>
               ))}
             </ul>

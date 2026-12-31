@@ -13,8 +13,10 @@ let current: { built: number; auth: Promise<SigninAuth> } | null = null;
 
 export function getAuth(): Promise<SigninAuth> {
   if (!current || Date.now() - current.built > REBUILD_AFTER_MS) {
+    const db = getDb();
     const auth = createSigninAuth({
-      database: drizzleAdapter(getDb(), { provider: "pg", schema }),
+      database: drizzleAdapter(db, { provider: "pg", schema }),
+      db,
     });
     current = { built: Date.now(), auth };
     auth.catch(() => {
@@ -25,5 +27,5 @@ export function getAuth(): Promise<SigninAuth> {
 }
 
 export async function handle(request: Request): Promise<Response> {
-  return createSigninHandler(await getAuth())(request);
+  return createSigninHandler(await getAuth(), process.env, getDb())(request);
 }
