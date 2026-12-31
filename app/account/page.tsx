@@ -5,10 +5,12 @@ import { CLIENT_APPS } from "@/lib/clients";
 import { isAliasHost, readConfig } from "@/lib/config";
 import { pickLang } from "@/lib/copy";
 import { getDb } from "@/lib/db/client";
-import { HETERONYM_KINDS, listKeeperLives } from "@/lib/lives";
+import { HETERONYM_KINDS, listKeeperLives, MAX_LIVES } from "@/lib/lives";
 import { getAuth } from "@/lib/server";
 import { enabledUpstreams, UPSTREAMS } from "@/lib/upstreams";
+import { CopyTextButton } from "../CopyTextButton";
 import { HeteronymousShell } from "../HeteronymousShell";
+import { ProviderIcon } from "../ProviderIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 const SHOWCASE_APP_IDS = new Set(["heidi", "loki", "solon", "orangecat"]);
+const LAUNCH_APP_IDS = ["heidi", "solon", "loki", "tlonix", "orangecat"] as const;
 
 const ERROR_MESSAGES: Record<string, string> = {
   link_failed:
@@ -63,23 +66,27 @@ export default async function AccountPage({
   const enabled = enabledUpstreams(process.env);
   const labelFor = (id: string) => UPSTREAMS.find((u) => u.id === id)?.label ?? id;
 
-  const previewApps = CLIENT_APPS.filter((a) => SHOWCASE_APP_IDS.has(a.id));
+  // Compute subjects for all connected apps so keepers can inspect any app cleanly.
   const lives = await listKeeperLives(
     getDb(),
     session.user.id,
     config.pairwiseSecret,
-    previewApps,
+    CLIENT_APPS,
   );
 
   const canUnlink = accounts.length >= 2;
   const unlinkedUpstreams = enabled.filter((u) => !linkedIds.has(u.id));
+  const extraLifeCount = lives.length - 1;
+  const launchApps = LAUNCH_APP_IDS.map((id) => CLIENT_APPS.find((a) => a.id === id)).filter(
+    (a): a is NonNullable<typeof a> => Boolean(a),
+  );
 
   return (
     <HeteronymousShell currentPath="/account" signedIn lang={lang}>
       <div className="het-container">
         <header className="het-dash-head">
           <div>
-            <span className="het-kicker">Keeper dashboard</span>
+            <span className="het-kicker">KEEPER COMMAND CENTER // ZERO-PII VAULT</span>
             <h1>Your linked sign-ins and lives</h1>
             <p className="het-muted">
               Connect Google, GitHub and other providers once here so every one of them lands in
@@ -92,6 +99,29 @@ export default async function AccountPage({
             </button>
           </form>
         </header>
+
+        <section className="het-telemetry-strip" aria-label="Keeper telemetry">
+          <div className="het-stat-cell">
+            <span className="het-stat-label">Linked providers</span>
+            <strong className="het-stat-value tabular">
+              {accounts.length} / {Math.max(enabled.length, accounts.length)}
+            </strong>
+          </div>
+          <div className="het-stat-cell">
+            <span className="het-stat-label">Active lives</span>
+            <strong className="het-stat-value tabular">
+              {lives.length} / {MAX_LIVES + 1}
+            </strong>
+          </div>
+          <div className="het-stat-cell">
+            <span className="het-stat-label">Connected apps</span>
+            <strong className="het-stat-value tabular">{CLIENT_APPS.length}</strong>
+          </div>
+          <div className="het-stat-cell">
+            <span className="het-stat-label">Personal data stored</span>
+            <strong className="het-stat-value tabular">0 bytes</strong>
+          </div>
+        </section>
 
         {errorParam && ERROR_MESSAGES[errorParam] && (
           <p className="het-banner het-banner-error" role="alert">
@@ -127,56 +157,85 @@ export default async function AccountPage({
         )}
 
         <div className="het-dash-grid">
-          <section className="het-card" aria-labelledby="providers-heading">
-            <span className="het-kicker">Step 1 · Link once</span>
-            <h2 id="providers-heading">Connected sign-in methods</h2>
-            <p className="het-muted">
-              Every provider listed below signs into this single root keeper. Unlinked providers
-              never merge by email.
-            </p>
+          <div className="het-dash-col">
+            <section className="het-panel" aria-labelledby="providers-heading">
+              <span className="het-kicker">01 // LINK ONCE</span>
+              <h2 id="providers-heading">Connected sign-in methods</h2>
+              <p className="het-muted">
+                Every provider listed below signs into this single root keeper. Unlinked providers
+                never merge by email.
+              </p>
 
-            <ul className="het-list">
-              {accounts.map((acc) => (
-                <li key={`${acc.providerId}:${acc.accountId}`} className="het-list-row">
-                  <div>
-                    <strong>{labelFor(acc.providerId)}</strong>
-                    <span className="het-sub-sector">Connected</span>
+              <ul className="het-list">
+                {accounts.map((acc) => (
+                  <li key={`${acc.providerId}:${acc.accountId}`} className="het-list-row">
+                    <div className="het-provider-row">
+                      <ProviderIcon id={acc.providerId} size={18} />
+                      <div>
+                        <strong>{labelFor(acc.providerId)}</strong>
+                        <span className="het-sub-sector">Connected to root keeper</span>
+                      </div>
+                    </div>
+                    {canUnlink ? (
+                      <form method="post" action="/account/unlink">
+                        <input type="hidden" name="provider" value={acc.providerId} />
+                        <input type="hidden" name="account_id" value={acc.id} />
+                        <button type="submit" className="het-btn-quiet">
+                          Disconnect
+                        </button>
+                      </form>
+                    ) : (
+                      <span className="het-tag">Primary</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              {unlinkedUpstreams.length > 0 && (
+                <div className="het-connect-more">
+                  <h3>Connect another provider</h3>
+                  <div className="providers">
+                    {unlinkedUpstreams.map((u) => (
+                      <form key={u.id} method="post" action="/start">
+                        <input type="hidden" name="provider" value={u.id} />
+                        <input type="hidden" name="mode" value="link" />
+                        <button type="submit" className="het-provider-btn">
+                          <ProviderIcon id={u.id} size={18} />
+                          <span>Connect {u.label}</span>
+                        </button>
+                      </form>
+                    ))}
                   </div>
-                  {canUnlink ? (
-                    <form method="post" action="/account/unlink">
-                      <input type="hidden" name="provider" value={acc.providerId} />
-                      <input type="hidden" name="account_id" value={acc.id} />
-                      <button type="submit" className="het-btn-quiet">
-                        Disconnect
-                      </button>
-                    </form>
-                  ) : (
-                    <span className="het-tag">Primary</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-
-            {unlinkedUpstreams.length > 0 && (
-              <div className="het-connect-more">
-                <h3>Connect another provider</h3>
-                <div className="providers">
-                  {unlinkedUpstreams.map((u) => (
-                    <form key={u.id} method="post" action="/start">
-                      <input type="hidden" name="provider" value={u.id} />
-                      <input type="hidden" name="mode" value="link" />
-                      <button type="submit" className="acct-auth-button-quiet">
-                        Connect {u.label}
-                      </button>
-                    </form>
-                  ))}
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
 
-          <section className="het-card" aria-labelledby="lives-heading">
-            <span className="het-kicker">Step 2 · Heteronyms</span>
+            <section className="het-panel" aria-labelledby="launch-heading">
+              <span className="het-kicker">03 // LIVE VERIFICATION</span>
+              <h2 id="launch-heading">Sign in to a connected app</h2>
+              <p className="het-muted">
+                {extraLifeCount > 0
+                  ? "Choose Google or GitHub on any product below — Heteronymous will show your life picker so you decide which life enters."
+                  : "Create a second life on the right, then click any product below to test picking between lives during sign-in."}
+              </p>
+              <div className="het-launch-list">
+                {launchApps.map((app) => (
+                  <a key={app.id} href={app.origin} className="het-launch-link">
+                    <span>
+                      <strong>{app.name}</strong>
+                      <span className="het-sub-sector">{new URL(app.origin).host}</span>
+                    </span>
+                    <span className="het-launch-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <section className="het-panel" aria-labelledby="lives-heading">
+            <span className="het-kicker">02 // HETERONYMS</span>
             <h2 id="lives-heading">Your lives ({lives.length})</h2>
             <p className="het-muted">
               Each life has its own <code>life_&lt;uuid&gt;</code> namespace and receives completely
@@ -185,91 +244,129 @@ export default async function AccountPage({
             </p>
 
             <ul className="het-lives-list">
-              {lives.map((life) => (
-                <li key={life.id ?? "root"} className="het-life-card">
-                  <div className="het-life-top">
-                    <div>
-                      <strong>{life.name}</strong>
-                      <span className="het-tag">{life.isRoot ? "root" : life.kind}</span>
-                      {life.note && <span className="het-sub-sector">{life.note}</span>}
+              {lives.map((life) => {
+                const flagshipSubs = life.subjects.filter((s) => SHOWCASE_APP_IDS.has(s.appId));
+                return (
+                  <li key={life.id ?? "root"} className="het-life-card">
+                    <div className="het-life-top">
+                      <div>
+                        <strong>{life.name}</strong>
+                        <span className="het-tag">{life.isRoot ? "root" : life.kind}</span>
+                        {life.note && <span className="het-sub-sector">{life.note}</span>}
+                      </div>
+                      {!life.isRoot && life.id && (
+                        <details className="het-remove-confirm">
+                          <summary className="het-btn-quiet het-btn-sm">Remove</summary>
+                          <form method="post" action="/account/lives" className="het-confirm-pop">
+                            <input type="hidden" name="action" value="delete" />
+                            <input type="hidden" name="life_id" value={life.id} />
+                            <span className="het-note">
+                              Revokes sessions for &ldquo;{life.name}&rdquo; permanently.
+                            </span>
+                            <button type="submit" className="het-btn-danger het-btn-sm">
+                              Confirm remove
+                            </button>
+                          </form>
+                        </details>
+                      )}
                     </div>
-                    {!life.isRoot && life.id && (
-                      <div className="het-life-actions">
-                        <form method="post" action="/account/lives">
-                          <input type="hidden" name="action" value="delete" />
-                          <input type="hidden" name="life_id" value={life.id} />
-                          <button type="submit" className="het-btn-quiet">
-                            Remove
-                          </button>
-                        </form>
-                      </div>
-                    )}
-                  </div>
-                  <div className="het-life-subs">
-                    {life.subjects.map((s) => (
-                      <div key={s.appId} className="het-mini-sub">
-                        <span>{s.appName}</span>
-                        <code>{s.sub.slice(0, 18)}…</code>
-                      </div>
-                    ))}
-                  </div>
-                  {!life.isRoot && life.id && (
-                    <details className="het-edit-life">
-                      <summary>Edit name, kind, or note</summary>
-                      <form method="post" action="/account/lives" className="het-form-fields">
-                        <input type="hidden" name="action" value="update" />
-                        <input type="hidden" name="life_id" value={life.id} />
-                        <div className="het-field">
-                          <label htmlFor={`edit-name-${life.id}`}>Name</label>
-                          <input
-                            id={`edit-name-${life.id}`}
-                            name="name"
-                            type="text"
-                            required
-                            maxLength={80}
-                            defaultValue={life.name}
-                            className="het-input"
-                          />
-                        </div>
-                        <div className="het-field-row">
-                          <div className="het-field">
-                            <label htmlFor={`edit-kind-${life.id}`}>Kind</label>
-                            <select
-                              id={`edit-kind-${life.id}`}
-                              name="kind"
-                              className="het-select"
-                              defaultValue={life.kind}
-                            >
-                              {HETERONYM_KINDS.map((k) => (
-                                <option key={k} value={k}>
-                                  {k}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="het-field">
-                            <label htmlFor={`edit-note-${life.id}`}>Private note</label>
-                            <input
-                              id={`edit-note-${life.id}`}
-                              name="note"
-                              type="text"
-                              maxLength={80}
-                              defaultValue={life.note ?? ""}
-                              placeholder="Only you see this"
-                              className="het-input"
+
+                    <div className="het-life-subs">
+                      {flagshipSubs.map((s) => (
+                        <div key={s.appId} className="het-mini-sub">
+                          <span className="het-mini-app">{s.appName}</span>
+                          <span className="het-mini-right">
+                            <code className="tabular">{s.sub.slice(0, 14)}…</code>
+                            <CopyTextButton
+                              value={s.sub}
+                              ariaLabel={`Copy ${life.name} subject for ${s.appName}`}
                             />
-                          </div>
+                          </span>
                         </div>
-                        <div>
-                          <button type="submit" className="het-btn-secondary">
-                            Save changes
-                          </button>
-                        </div>
-                      </form>
-                    </details>
-                  )}
-                </li>
-              ))}
+                      ))}
+                    </div>
+
+                    <div className="het-life-drawers">
+                      <details className="het-edit-life">
+                        <summary>Inspect all {life.subjects.length} connected app IDs</summary>
+                        <ul className="het-all-subs">
+                          {life.subjects.map((s) => (
+                            <li key={s.appId} className="het-all-sub-row">
+                              <span>
+                                <strong>{s.appName}</strong>{" "}
+                                <span className="het-sub-sector">{s.sector}</span>
+                              </span>
+                              <span className="het-mini-right">
+                                <code className="tabular">{s.sub.slice(0, 22)}…</code>
+                                <CopyTextButton
+                                  value={s.sub}
+                                  ariaLabel={`Copy ${life.name} subject for ${s.appName}`}
+                                />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+
+                      {!life.isRoot && life.id && (
+                        <details className="het-edit-life">
+                          <summary>Edit name, kind, or note</summary>
+                          <form method="post" action="/account/lives" className="het-form-fields">
+                            <input type="hidden" name="action" value="update" />
+                            <input type="hidden" name="life_id" value={life.id} />
+                            <div className="het-field">
+                              <label htmlFor={`edit-name-${life.id}`}>Name</label>
+                              <input
+                                id={`edit-name-${life.id}`}
+                                name="name"
+                                type="text"
+                                required
+                                maxLength={80}
+                                defaultValue={life.name}
+                                className="het-input"
+                              />
+                            </div>
+                            <div className="het-field-row">
+                              <div className="het-field">
+                                <label htmlFor={`edit-kind-${life.id}`}>Kind</label>
+                                <select
+                                  id={`edit-kind-${life.id}`}
+                                  name="kind"
+                                  className="het-select"
+                                  defaultValue={life.kind}
+                                >
+                                  {HETERONYM_KINDS.map((k) => (
+                                    <option key={k} value={k}>
+                                      {k}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="het-field">
+                                <label htmlFor={`edit-note-${life.id}`}>Private note</label>
+                                <input
+                                  id={`edit-note-${life.id}`}
+                                  name="note"
+                                  type="text"
+                                  maxLength={80}
+                                  defaultValue={life.note ?? ""}
+                                  placeholder="Only you see this"
+                                  className="het-input"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <button type="submit" className="het-btn-secondary">
+                                Save changes
+                              </button>
+                            </div>
+                          </form>
+                        </details>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
 
             <form method="post" action="/account/lives" className="het-create-life">
@@ -320,7 +417,7 @@ export default async function AccountPage({
         </div>
 
         <details
-          className="het-card het-danger-card"
+          className="het-panel het-danger-card"
           open={errorParam === "delete_confirm" || errorParam === "delete_failed"}
         >
           <summary className="het-danger-summary">

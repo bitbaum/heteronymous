@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_SCRIPT = `(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");function u(){document.documentElement.classList.toggle("dark",m.matches)}u();m.addEventListener("change",u)}catch(e){}})();`;
+const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem("het-theme");var m=window.matchMedia("(prefers-color-scheme: dark)");function u(){var cur=localStorage.getItem("het-theme");var dark=cur==="dark"||(cur!=="light"&&m.matches);document.documentElement.classList.toggle("dark",dark)}if(s==="dark"||s==="light"){document.documentElement.classList.toggle("dark",s==="dark")}else{u()}m.addEventListener("change",u)}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = pickLang((await headers()).get("accept-language"));

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from "jose";
 import { redirectUri, redirectUris, type ClientApp } from "../lib/clients";
 import { pairwiseSub, sectorOf } from "../lib/subject";
-import { hintedUpstream } from "../lib/login";
+import { hintedUpstream, signedOAuthQuery } from "../lib/login";
 import { enabledUpstreams } from "../lib/upstreams";
 import { BROKER, BROKER_ENV, Browser, choose, createBroker, Network, pkce, type Broker, type Identity } from "./harness";
 
@@ -681,7 +681,61 @@ describe("heteronym life selection over OIDC", () => {
     expect(hijack.selectRes.status).toBe(303);
     expect(hijack.selectRes.headers.get("location")).toBe(`${BROKER}/problem?error=life_failed`);
 
-    // 8. Deleting Alvaro removes its shadow user and revokes its access token.
+    // 8. Inline life creation right from /choose-life/select creates the life and
+    //    immediately signs into the app with that brand-new life's pairwise subject.
+    const { verifier: inlineVerifier, challenge: inlineChallenge } = pkce();
+    const inlineAuth = new URL(discovery.authorization_endpoint);
+    inlineAuth.search = new URLSearchParams({
+      response_type: "code",
+      client_id: HEIDI.id,
+      redirect_uri: redirectUri(HEIDI),
+      scope: "openid profile email",
+      state: "inline-state",
+      nonce: "inline-nonce",
+      code_challenge: inlineChallenge,
+      code_challenge_method: "S256",
+    }).toString();
+    const inlinePicker = await browser.follow(
+      inlineAuth.toString(),
+      (u) => u.origin === BROKER && u.pathname === "/choose-life",
+    );
+    const inlineQuery = signedOAuthQuery(new URL(inlinePicker.url).searchParams);
+    expect(inlineQuery).toBeTruthy();
+    const inlineSelect = await browser.request(`${BROKER}/choose-life/select`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: BROKER,
+      },
+      body: new URLSearchParams({
+        oauth_query: inlineQuery!,
+        create_name: "Bernardo Soares",
+        create_kind: "human",
+      }).toString(),
+    });
+    expect(inlineSelect.status).toBe(303);
+    const inlineTokens = await redeem(
+      HEIDI,
+      inlineSelect.headers.get("location")!,
+      inlineVerifier,
+      "inline-nonce",
+    );
+    const createdRow = await broker.db.client.query<{ id: string }>(
+      `select id from heteronym_life where user_id = $1 and name = 'Bernardo Soares'`,
+      [keeperId],
+    );
+    expect(createdRow.rows).toHaveLength(1);
+    const expectedInlineSub = pairwiseSub({
+      secret,
+      sector: sectorOf(redirectUri(HEIDI)),
+      userId: keeperId,
+      persona: createdRow.rows[0].id,
+    });
+    expect(inlineTokens.idToken.sub).toBe(expectedInlineSub);
+    expect(inlineTokens.idToken.sub).not.toBe(rootFirst.idToken.sub);
+    expect(inlineTokens.idToken.sub).not.toBe(alvaroHeidi.idToken.sub);
+
+    // 9. Deleting Alvaro removes its shadow user and revokes its access token.
     expect(await deleteKeeperLife(broker.db.db, keeperId, alvaro.id)).toBe(true);
     const afterDeleteUserinfo = await fetch(discovery.userinfo_endpoint, {
       headers: { authorization: `Bearer ${alvaroHeidi.tokens.access_token}` },

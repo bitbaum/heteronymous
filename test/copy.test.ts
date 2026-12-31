@@ -50,6 +50,9 @@ describe("the copy", () => {
       expect(c.backTo).toContain("{app}");
       expect(c.sharedNameNote).toContain("{app}");
       expect(c.sharedNameNote).toContain("{providers}");
+      expect(c.chooseLifeIntro).toContain("{app}");
+      expect(c.chooseLifeIdLabel).toContain("{app}");
+      expect(c.chooseLifeCreateToggle).toContain("{app}");
     }
   });
   it("fills every placeholder", () => {

@@ -5,6 +5,7 @@ import type { SigninAuth } from "./auth";
 import {
   cleanupKeeperShadowSessions,
   cleanupKeeperShadowUsers,
+  createKeeperLife,
   ensureShadowLifeUser,
   findKeeperLife,
   isShadowUserId,
@@ -284,7 +285,10 @@ async function chooseLife(
 
   const form = await request.formData().catch(() => null);
   const oauthQuery = String(form?.get("oauth_query") ?? "");
-  const lifeId = String(form?.get("life_id") ?? "").trim();
+  let lifeId = String(form?.get("life_id") ?? "").trim();
+  const createName = String(form?.get("create_name") ?? "").trim();
+  const createKind = String(form?.get("create_kind") ?? "human").trim();
+  const createNote = String(form?.get("create_note") ?? "").trim();
   if (!oauthQuery) return problem("start_failed");
 
   const continueHeaders = new Headers({
@@ -292,6 +296,22 @@ async function chooseLife(
     "content-type": "application/json",
     origin,
   });
+
+  if (createName) {
+    if (!db) return problem("life_failed");
+    const created = await createKeeperLife(db, session.user.id, {
+      name: createName,
+      kind: createKind,
+      note: createNote || null,
+    });
+    if (!created.ok) {
+      return Response.redirect(
+        `${origin}/choose-life?${oauthQuery}&life_error=${encodeURIComponent(created.error)}`,
+        303,
+      );
+    }
+    lifeId = created.id;
+  }
 
   if (!lifeId) {
     const cookie = request.headers.get("cookie");
