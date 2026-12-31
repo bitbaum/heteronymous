@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { jwt } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { readConfig, type SigninConfig } from "./config";
+import { hasExtraLives, isShadowUserId } from "./lives";
 import { socialProviders, upstreamLabelOf } from "./upstreams";
 
 type Env = Record<string, string | undefined>;
@@ -10,8 +11,9 @@ type Env = Record<string, string | undefined>;
 /** Scopes accountkit's OIDC client asks for. `email` is accepted and answered with a placeholder. */
 export const SCOPES = ["openid", "profile", "email"] as const;
 
-/** The sign-in page and the (never used) consent page, relative to SIGNIN_URL. */
+/** The sign-in page, life picker, and the (never used) consent page, relative to SIGNIN_URL. */
 export const LOGIN_PAGE = "/";
+export const CHOOSE_LIFE_PAGE = "/choose-life";
 export const CONSENT_PAGE = "/consent";
 export const ERROR_PAGE = "/problem";
 
@@ -51,6 +53,9 @@ export function appScopedEmail(
 export interface CreateSigninAuthOptions {
   /** A better-auth database adapter (drizzle on pg in production, pglite in tests). */
   database: Parameters<typeof betterAuth>[0]["database"];
+  /** Optional Drizzle database handle for checking heteronym lives during OIDC postLogin. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- works with pg and pglite drizzle instances
+  db?: any;
   env?: Env;
   config?: SigninConfig;
 }
@@ -134,6 +139,19 @@ export async function createSigninAuth(options: CreateSigninAuthOptions) {
         loginPage: LOGIN_PAGE,
         consentPage: CONSENT_PAGE,
         scopes: [...SCOPES],
+        ...(options.db
+          ? {
+              postLogin: {
+                page: CHOOSE_LIFE_PAGE,
+                consentReferenceId: () => undefined,
+                shouldRedirect: async ({ user, isContinuation }) => {
+                  if (isContinuation) return false;
+                  if (isShadowUserId(user.id)) return true;
+                  return hasExtraLives(options.db, user.id);
+                },
+              },
+            }
+          : {}),
         // The plugin computes the subject itself; lib/subject.ts states the
         // derivation and the tests hold the two equal, byte for byte.
         pairwiseSecret: config.pairwiseSecret,

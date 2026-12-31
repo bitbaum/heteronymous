@@ -129,4 +129,74 @@ describe("an accountkit app signs in through the service", () => {
       accounts.rows[0].account_id,
     );
   });
+
+  it("lets one keeper sign into the same accountkit app as two independent heteronym lives", async () => {
+    const { createKeeperLife } = await import("../lib/lives");
+    const { signedOAuthQuery } = await import("../lib/login");
+
+    // Grace already signed in above; look up her root keeper id and create a second life.
+    const owner = await broker.db.client.query<{ user_id: string }>(
+      `select user_id from account where provider_id = 'github' and account_id = $1`,
+      [GRACE.id],
+    );
+    const keeperId = owner.rows[0]!.user_id;
+    const alt = await createKeeperLife(broker.db.db, keeperId, {
+      name: "Lab Notebook",
+      kind: "agent",
+    });
+    expect(alt.ok).toBe(true);
+    if (!alt.ok) throw new Error("unreachable");
+
+    async function signInAsLife(lifeId: string) {
+      const browser = new Browser(network);
+      const begin = await browser.request(`${APP.origin}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: APP.origin },
+        body: JSON.stringify({
+          provider: SIGNIN_PROVIDER_ID,
+          callbackURL: "/welcome",
+        }),
+      });
+      const { url } = await begin.json();
+      const login = await browser.follow(url, () => false);
+      const started = await choose(browser, login.url, "github");
+      const back = network.upstreams.approve(started.headers.get("location")!, GRACE);
+      // Because Grace now has >1 life, OIDC postLogin pauses at /choose-life.
+      const chooser = await browser.follow(back, (u) => u.pathname === "/choose-life");
+      expect(chooser.stopped).toBe(true);
+      const oauthQuery = signedOAuthQuery(new URL(chooser.url).searchParams);
+      expect(oauthQuery).toBeTruthy();
+
+      const selected = await browser.request(`${BROKER}/choose-life/select`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: BROKER,
+        },
+        body: new URLSearchParams({ oauth_query: oauthQuery!, life_id: lifeId }).toString(),
+      });
+      expect(selected.status).toBe(303);
+      const done = await browser.follow(
+        selected.headers.get("location")!,
+        (u) => u.origin === APP.origin && u.pathname === "/welcome",
+      );
+      expect(done.stopped).toBe(true);
+      const session = await (
+        await browser.request(`${APP.origin}/api/auth/get-session`)
+      ).json();
+      return session;
+    }
+
+    const asRoot = await signInAsLife("");
+    const asAltFirst = await signInAsLife(alt.id);
+    const asAltSecond = await signInAsLife(alt.id);
+
+    expect(asRoot?.user?.id).toBeTruthy();
+    expect(asAltFirst?.user?.id).toBeTruthy();
+    // Root and heteronym life are two completely separate, unlinkable accounts in the app!
+    expect(asAltFirst.user.id).not.toBe(asRoot.user.id);
+    expect(asAltFirst.user.email).not.toBe(asRoot.user.email);
+    // Signing in again with the same heteronym life returns to the exact same app account.
+    expect(asAltSecond.user.id).toBe(asAltFirst.user.id);
+  });
 });

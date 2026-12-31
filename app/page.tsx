@@ -303,7 +303,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pag
                 <h2 id="kit-heading">One open-source package for every product</h2>
               </div>
               <Link href="/compare" prefetch={false} className="het-btn-secondary">
-                See full capability list &amp; 7-platform comparison →
+                See full capability list &amp; 9-platform comparison →
               </Link>
             </div>
 

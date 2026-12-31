@@ -40,7 +40,13 @@ export type Copy = {
   landingBody: string;
   problemTitle: string;
   problemAdvice: string;
-  problem: { unknown_provider: string; start_failed: string; access_denied: string; other: string };
+  problem: {
+    unknown_provider: string;
+    start_failed: string;
+    access_denied: string;
+    life_failed: string;
+    other: string;
+  };
 };
 
 export const COPY: Record<Lang, Copy> = {
@@ -62,6 +68,7 @@ export const COPY: Record<Lang, Copy> = {
       unknown_provider: "That provider is not available here.",
       start_failed: "Sign-in could not start from here.",
       access_denied: "The provider did not confirm who you are.",
+      life_failed: "That life could not be selected for this sign-in.",
       other: "Something went wrong between the provider and this page.",
     },
   },
@@ -83,6 +90,7 @@ export const COPY: Record<Lang, Copy> = {
       unknown_provider: "Dieser Anbieter ist hier nicht verfügbar.",
       start_failed: "Die Anmeldung konnte von hier aus nicht gestartet werden.",
       access_denied: "Der Anbieter hat nicht bestätigt, wer Sie sind.",
+      life_failed: "Dieses Leben konnte für diese Anmeldung nicht gewählt werden.",
       other: "Zwischen dem Anbieter und dieser Seite ist etwas schiefgelaufen.",
     },
   },
@@ -104,6 +112,7 @@ export const COPY: Record<Lang, Copy> = {
       unknown_provider: "Ce fournisseur n’est pas disponible ici.",
       start_failed: "La connexion n’a pas pu démarrer d’ici.",
       access_denied: "Le fournisseur n’a pas confirmé qui vous êtes.",
+      life_failed: "Cette vie n’a pas pu être sélectionnée pour cette connexion.",
       other: "Quelque chose s’est mal passé entre le fournisseur et cette page.",
     },
   },
@@ -125,6 +134,7 @@ export const COPY: Record<Lang, Copy> = {
       unknown_provider: "Questo provider non è disponibile qui.",
       start_failed: "L’accesso non ha potuto partire da qui.",
       access_denied: "Il provider non ha confermato chi sei.",
+      life_failed: "Impossibile selezionare questa vita per questo accesso.",
       other: "Qualcosa è andato storto tra il provider e questa pagina.",
     },
   },
@@ -146,6 +156,7 @@ export const COPY: Record<Lang, Copy> = {
       unknown_provider: "Этот способ входа здесь недоступен.",
       start_failed: "Отсюда не удалось начать вход.",
       access_denied: "Провайдер не подтвердил, кто вы.",
+      life_failed: "Не удалось выбрать эту жизнь для входа.",
       other: "Что-то пошло не так между провайдером и этой страницей.",
     },
   },
@@ -167,6 +178,7 @@ export const COPY: Record<Lang, Copy> = {
       unknown_provider: "Quest purschider n’è betg disponibel qua.",
       start_failed: "L’annunzia n’ha betg pudì cumenzar da qua.",
       access_denied: "Il purschider n’ha betg confermà tgi che Vus essas.",
+      life_failed: "Questa vita n’ha betg pudì vegnir tschernida per questa annunzia.",
       other: "Insatge è ì mal tranter il purschider e questa pagina.",
     },
   },

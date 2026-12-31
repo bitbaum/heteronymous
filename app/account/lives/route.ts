@@ -1,6 +1,6 @@
 import { getAuth } from "@/lib/server";
 import { getDb } from "@/lib/db/client";
-import { createKeeperLife, deleteKeeperLife } from "@/lib/lives";
+import { createKeeperLife, deleteKeeperLife, updateKeeperLife } from "@/lib/lives";
 import { readConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,20 @@ export async function POST(request: Request): Promise<Response> {
       return Response.redirect(`${origin}/account?error=${encodeURIComponent(result.error)}`, 303);
     }
     return Response.redirect(`${origin}/account?created=1`, 303);
+  }
+
+  if (action === "update") {
+    const lifeId = String(form?.get("life_id") ?? "");
+    const result = await updateKeeperLife(getDb(), session.user.id, lifeId, {
+      name: String(form?.get("name") ?? ""),
+      kind: String(form?.get("kind") ?? "human"),
+      note: String(form?.get("note") ?? ""),
+    });
+    if (!result.ok) {
+      const code = result.error === "not_found" ? "life_failed" : result.error;
+      return Response.redirect(`${origin}/account?error=${encodeURIComponent(code)}`, 303);
+    }
+    return Response.redirect(`${origin}/account?updated=1`, 303);
   }
 
   if (action === "delete") {

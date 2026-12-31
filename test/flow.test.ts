@@ -501,3 +501,191 @@ describe("rate limits", () => {
     }
   });
 });
+
+describe("heteronym life selection over OIDC", () => {
+  const FERNANDO: Identity = { id: "7777", login: "pessoa", name: "Fernando Pessoa", email: "fernando@example.com" };
+  const OTHER: Identity = { id: "8888", login: "other", name: "Other Keeper", email: "other@example.com" };
+
+  async function authorizeAndChooseLife(
+    app: ClientApp,
+    browser: Browser,
+    lifeId: string,
+  ) {
+    const { verifier, challenge } = pkce();
+    const state = crypto.randomUUID();
+    const nonce = crypto.randomUUID();
+    const authorize = new URL(discovery.authorization_endpoint);
+    authorize.search = new URLSearchParams({
+      response_type: "code",
+      client_id: app.id,
+      redirect_uri: redirectUri(app),
+      scope: "openid profile email",
+      state,
+      nonce,
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }).toString();
+
+    const appHost = new URL(app.origin).host;
+    const hop = await browser.follow(authorize.toString(), (u) => u.host === appHost || u.pathname === "/choose-life");
+    expect(hop.stopped).toBe(true);
+    expect(new URL(hop.url).pathname).toBe("/choose-life");
+
+    const { signedOAuthQuery } = await import("../lib/login");
+    const oauthQuery = signedOAuthQuery(new URL(hop.url).searchParams);
+    expect(oauthQuery).toBeTruthy();
+
+    const selectRes = await browser.request(`${BROKER}/choose-life/select`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: BROKER,
+      },
+      body: new URLSearchParams({ oauth_query: oauthQuery!, life_id: lifeId }).toString(),
+    });
+    return { selectRes, verifier, state, nonce };
+  }
+
+  async function redeem(app: ClientApp, location: string, verifier: string, nonce: string) {
+    const callback = new URL(location);
+    expect(callback.origin + callback.pathname).toBe(redirectUri(app));
+    const code = callback.searchParams.get("code")!;
+    const response = await fetch(discovery.token_endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: redirectUri(app),
+        client_id: app.id,
+        client_secret: broker.secrets.get(app.id)!,
+        code_verifier: verifier,
+      }).toString(),
+    });
+    expect(response.status).toBe(200);
+    const tokens = await response.json();
+    const jwks = createRemoteJWKSet(new URL(discovery.jwks_uri));
+    const { payload } = await jwtVerify(tokens.id_token, jwks, {
+      issuer: BROKER,
+      audience: app.id,
+    });
+    expect(payload.nonce).toBe(nonce);
+    const userinfo = await (
+      await fetch(discovery.userinfo_endpoint, {
+        headers: { authorization: `Bearer ${tokens.access_token}` },
+      })
+    ).json();
+    return { tokens, idToken: payload, userinfo };
+  }
+
+  it("issues exact pinned unlinkable pairwise subjects for each heteronym life while keeping the root keeper session intact", async () => {
+    const { createKeeperLife, deleteKeeperLife, updateKeeperLife } = await import("../lib/lives");
+
+    // 1. Sign in with 0 extra lives: skips /choose-life completely.
+    const browser = new Browser(network);
+    const rootFirst = await complete(HEIDI, FERNANDO, browser);
+    expect(rootFirst.pages.some((p) => new URL(p).pathname === "/choose-life")).toBe(false);
+
+    const ownerRow = await broker.db.client.query<{ user_id: string }>(
+      `select user_id from account where provider_id = 'github' and account_id = $1`,
+      [FERNANDO.id],
+    );
+    const keeperId = ownerRow.rows[0].user_id;
+    const secret = BROKER_ENV.SIGNIN_PAIRWISE_SECRET;
+
+    // 2. Create two heteronym lives and rename one.
+    const alvaro = await createKeeperLife(broker.db.db, keeperId, {
+      name: "Alvaro",
+      kind: "human",
+      note: "Poetry",
+    });
+    expect(alvaro.ok).toBe(true);
+    if (!alvaro.ok) throw new Error("unreachable");
+
+    const updated = await updateKeeperLife(broker.db.db, keeperId, alvaro.id, {
+      name: "Alvaro de Campos",
+      kind: "human",
+      note: "Naval engineer",
+    });
+    expect(updated.ok).toBe(true);
+
+    // 3. Picking Root life still yields exact pinned root subject.
+    const pickedRoot = await authorizeAndChooseLife(HEIDI, browser, "");
+    expect(pickedRoot.selectRes.status).toBe(303);
+    const rootAgain = await redeem(
+      HEIDI,
+      pickedRoot.selectRes.headers.get("location")!,
+      pickedRoot.verifier,
+      pickedRoot.nonce,
+    );
+    expect(rootAgain.idToken.sub).toBe(rootFirst.idToken.sub);
+    expect(rootAgain.userinfo.sub).toBe(rootFirst.idToken.sub);
+
+    // 4. Picking Alvaro issues Alvaro's exact pairwise subject (byte-for-byte lib/subject.ts)
+    //    and a distinct .invalid email, while preserving idp="GitHub".
+    const pickedAlvaroHeidi = await authorizeAndChooseLife(HEIDI, browser, alvaro.id);
+    expect(pickedAlvaroHeidi.selectRes.status).toBe(303);
+    expect(pickedAlvaroHeidi.selectRes.headers.getSetCookie()).toEqual([]);
+    const alvaroHeidi = await redeem(
+      HEIDI,
+      pickedAlvaroHeidi.selectRes.headers.get("location")!,
+      pickedAlvaroHeidi.verifier,
+      pickedAlvaroHeidi.nonce,
+    );
+    const expectedHeidiSub = pairwiseSub({
+      secret,
+      sector: sectorOf(redirectUri(HEIDI)),
+      userId: keeperId,
+      persona: alvaro.id,
+    });
+    expect(alvaroHeidi.idToken.sub).toBe(expectedHeidiSub);
+    expect(alvaroHeidi.userinfo.sub).toBe(expectedHeidiSub);
+    expect(alvaroHeidi.idToken.sub).not.toBe(rootFirst.idToken.sub);
+    expect(alvaroHeidi.userinfo.email).not.toBe(rootFirst.userinfo.email);
+    expect(alvaroHeidi.userinfo.email).toMatch(/@signin\.invalid$/);
+    expect(alvaroHeidi.idToken.idp).toBe("GitHub");
+    expect(alvaroHeidi.userinfo.idp).toBe("GitHub");
+
+    // 5. Same life across a second app (Solon) yields a different unlinkable subject.
+    const pickedAlvaroSolon = await authorizeAndChooseLife(SOLON, browser, alvaro.id);
+    expect(pickedAlvaroSolon.selectRes.status).toBe(303);
+    const alvaroSolon = await redeem(
+      SOLON,
+      pickedAlvaroSolon.selectRes.headers.get("location")!,
+      pickedAlvaroSolon.verifier,
+      pickedAlvaroSolon.nonce,
+    );
+    const expectedSolonSub = pairwiseSub({
+      secret,
+      sector: sectorOf(redirectUri(SOLON)),
+      userId: keeperId,
+      persona: alvaro.id,
+    });
+    expect(alvaroSolon.idToken.sub).toBe(expectedSolonSub);
+    expect(alvaroSolon.idToken.sub).not.toBe(alvaroHeidi.idToken.sub);
+
+    // 6. Browser session is STILL the root keeper (never leaked shadow user into cookie).
+    const sessionRes = await browser.request(`${BROKER}/api/auth/get-session`);
+    const currentSession = await sessionRes.json();
+    expect(currentSession?.user?.id).toBe(keeperId);
+
+    // 7. Another keeper cannot hijack Alvaro's life_id.
+    const otherBrowser = new Browser(network);
+    await complete(HEIDI, OTHER, otherBrowser);
+    const otherOwnerRow = await broker.db.client.query<{ user_id: string }>(
+      `select user_id from account where provider_id = 'github' and account_id = $1`,
+      [OTHER.id],
+    );
+    await createKeeperLife(broker.db.db, otherOwnerRow.rows[0].user_id, { name: "Other life" });
+    const hijack = await authorizeAndChooseLife(HEIDI, otherBrowser, alvaro.id);
+    expect(hijack.selectRes.status).toBe(303);
+    expect(hijack.selectRes.headers.get("location")).toBe(`${BROKER}/problem?error=life_failed`);
+
+    // 8. Deleting Alvaro removes its shadow user and revokes its access token.
+    expect(await deleteKeeperLife(broker.db.db, keeperId, alvaro.id)).toBe(true);
+    const afterDeleteUserinfo = await fetch(discovery.userinfo_endpoint, {
+      headers: { authorization: `Bearer ${alvaroHeidi.tokens.access_token}` },
+    });
+    expect(afterDeleteUserinfo.ok).toBe(false);
+  });
+});
