@@ -1,18 +1,22 @@
+import { defineLanguages, matchLocale, pickLocale } from "@bitbaum/langkit";
+
 /**
- * The words on the sign-in service's own pages, in the visitor's language.
+ * The words on Heteronymous's OIDC sign-in & life-picker screens.
  *
- * Every bitbaum app has its own language (Heidi is German, Swiss and Russian
- * and French and Italian and Romansh), and this page is the one screen in the
- * middle of every sign-in. It used to be English only, so a German reader
- * pressed a German button and landed on an English page. The language is the
- * one the app was showing, sent as the OIDC `ui_locales` parameter of its
- * authorize request (AccountKit sends it); without one it is read from the
- * browser's own preference (`Accept-Language`). Nothing is stored, nothing is
- * asked, and a language not listed here falls back to English.
- *
- * Swiss German visitors get Standard German, like the apps' account screens.
+ * Language selection goes through `@bitbaum/langkit` (`defineLanguages`,
+ * `pickLocale`, `matchLocale`) instead of a private `Accept-Language` parser:
+ * the requesting app's `ui_locales` comes first, then the browser's
+ * `Accept-Language`, falling back to English. Spoken Swiss German (`gsw`)
+ * resolves to German through langkit's standard fallback rules; languages not
+ * maintained here (such as Romansh) fall back cleanly to the browser's
+ * preference or English.
  */
-export const LANGS = ["en", "de", "fr", "it", "ru", "rm"] as const;
+export const languages = defineLanguages({
+  locales: ["en", "de", "fr", "it", "ru"] as const,
+  defaultLocale: "en",
+});
+
+export const LANGS = languages.locales;
 export type Lang = (typeof LANGS)[number];
 
 export type Copy = {
@@ -228,74 +232,28 @@ export const COPY: Record<Lang, Copy> = {
       other: "Что-то пошло не так между провайдером и этой страницей.",
     },
   },
-  rm: {
-    continueTo: "Vinavant a {app}",
-    identifierNote: "{app} survegn in identificatur che be {app} po vesair. Ni voss num ni vossa adressa.",
-    continueWith: "Vinavant cun {provider}",
-    sharedNameNote: "Tar {providers} vesais Vus il servetsch d’annunzia cuminaivel, betg {app}. Quai è previs.",
-    noProvider: "Anc nagin purschider n’è activà. Turnai ad {app} e tscherni in auter mod d’entrar.",
-    backTo: "Enavos tar {app}",
-    otherWays: "S'annunziar autramain",
-    privacy: "Protecziun da datas",
-    landingTitle: "Identitad senza numer universal",
-    landingBody:
-      "Mainai tantas vidas independentas sco Vus vulais — uman, studio, pseudonim, agent u robot. Colliai voss meds d’annunzia ina giada, e mintga app survegn in identificatur separà e betg colliabel.",
-    chooseLifeKicker: "Tscherner ina vita",
-    chooseLifeIntro:
-      "Tscherni cun tge vita che Vus vulais entrar tar {app}. Mintga vita survegn in agen identificatur betg colliabel — {app} na po betg vesair che duas vidas appartegnan al medem keeper.",
-    chooseLifeIdLabel: "ID {app}",
-    chooseLifeRootTag: "ragisch",
-    chooseLifeCreateToggle: "+ Crear ina nova vita ed entrar tar {app}",
-    chooseLifeCreateName: "Num da la vita",
-    chooseLifeCreatePlaceholder: "Pseudonim, Studio, Bot da perscrutaziun…",
-    chooseLifeCreateKind: "Spezia",
-    chooseLifeCreateSubmit: "Crear vita e cuntinuar",
-    chooseLifeManageLink: "Administrar tut las vidas en il dashboard →",
-    problemTitle: "L’annunzia n’è betg vegnida terminada",
-    problemAdvice: "Turnai a l’app da la quala Vus vegnis e tscherni anc ina giada il buttun. I n’è vegnì surdà nagut.",
-    problem: {
-      unknown_provider: "Quest purschider n’è betg disponibel qua.",
-      start_failed: "L’annunzia n’ha betg pudì cumenzar da qua.",
-      access_denied: "Il purschider n’ha betg confermà tgi che Vus essas.",
-      life_failed: "Questa vita n’ha betg pudì vegnir tschernida per questa annunzia.",
-      other: "Insatge è ì mal tranter il purschider e questa pagina.",
-    },
-  },
 };
 
-/** The best language in an `Accept-Language` header that this service has words for. */
+/** The best language in an `Accept-Language` header that Heteronymous serves. */
 export function pickLang(header: string | null | undefined): Lang {
-  const wanted = (header ?? "")
-    .split(",")
-    .map((part, index) => {
-      const [tag = "", ...rest] = part.trim().split(";");
-      const q = Number(rest.find((r) => r.trim().startsWith("q="))?.trim().slice(2));
-      return { tag: tag.toLowerCase(), q: Number.isFinite(q) ? q : 1, index };
-    })
-    .filter((x) => x.tag && x.q > 0)
-    .sort((a, b) => b.q - a.q || a.index - b.index);
-  for (const { tag } of wanted) {
-    const base = tag.split("-")[0] ?? "";
-    // Swiss German has no written form here; it is read in Standard German.
-    const lang = base === "gsw" ? "de" : base;
-    if ((LANGS as readonly string[]).includes(lang)) return lang as Lang;
-  }
-  return "en";
+  return pickLocale(languages, { acceptLanguage: header }).locale;
 }
 
 /**
- * The page's language: the app's `ui_locales` first, then the browser.
- *
- * A reader on Heidi's German pages with an English browser pressed a German
- * button and got this page in English. The app knows which language it was
- * showing; the browser only knows the reader's default. `ui_locales` is a
- * space-separated list in order of preference (OIDC Core 3.1.2.1).
+ * The page's language: the requesting app's OIDC `ui_locales` first, then the
+ * browser's `Accept-Language` via `@bitbaum/langkit`.
  */
-export function pickLangFor(uiLocales: string | string[] | null | undefined, acceptLanguage: string | null | undefined): Lang {
-  const hint = (Array.isArray(uiLocales) ? uiLocales.join(" ") : (uiLocales ?? "")).trim().split(/\s+/).filter(Boolean);
-  if (hint.length > 0) {
-    const fromApp = pickLang(hint.join(","));
-    if (fromApp !== "en" || hint.some((tag) => tag.toLowerCase().split("-")[0] === "en")) return fromApp;
+export function pickLangFor(
+  uiLocales: string | string[] | null | undefined,
+  acceptLanguage: string | null | undefined,
+): Lang {
+  const hint = (Array.isArray(uiLocales) ? uiLocales.join(" ") : (uiLocales ?? ""))
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  for (const tag of hint) {
+    const matched = matchLocale(languages, tag);
+    if (matched) return matched;
   }
   return pickLang(acceptLanguage);
 }

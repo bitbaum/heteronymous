@@ -21,17 +21,18 @@
     "@better-auth/oauth-provider": "1.7.14",
     "@bitbaum/accountkit": "^0.50.1",
     "@bitbaum/design-tokens": "^1.9.2",
+    "@bitbaum/langkit": "^0.4.0",
+    "@bitbaum/limitkit": "^0.2.2",
+    "@bitbaum/sitekit": "^0.19.0",
     "better-auth": "1.7.14",
     "drizzle-orm": "0.45.4",
     "jose": "^6.2.13",
-    "@bitbaum/limitkit": "^0.2.2",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
-    "zod": "^4.6.7",
-    "@bitbaum/sitekit": "^0.19.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@better-auth/passkey": "1.7.14",
