@@ -1,9 +1,9 @@
 name: Provider keys
 
 # The sign-in providers' keys, pasted ONCE as secrets of this repository
-# (docs/providers.md has the names and the steps), written into Morulia's env
+# (docs/providers.md has the names and the steps), written into Heteronymous's env
 # on the box. Then the shared sign-in is switched on in every client app as
-# soon as Morulia lists a provider. All the logic is loki's:
+# soon as Heteronymous lists a provider. All the logic is loki's:
 # .github/workflows/box-env-keys.yml and scripts/hetzner/box-env-keys.sh
 # (only these names, a value set in GitHub wins, a missing one deletes nothing,
 # names only in the log), then app-secrets.sh signin-on all.

@@ -118,13 +118,12 @@ describe("upstream providers", () => {
 
 describe("config", () => {
   it("detects public alias hosts without breaking local loopback dev/tests", () => {
-    expect(isAliasHost("heteronymous.orangecat.ch", "https://morulia.orangecat.ch")).toBe(true);
-    expect(isAliasHost("heteronymous.orangecat.ch, proxy.internal", "https://morulia.orangecat.ch")).toBe(true);
-    expect(isAliasHost("morulia.orangecat.ch", "https://morulia.orangecat.ch")).toBe(false);
+    expect(isAliasHost("alias.orangecat.ch", "https://heteronymous.orangecat.ch")).toBe(true);
+    expect(isAliasHost("alias.orangecat.ch, proxy.internal", "https://heteronymous.orangecat.ch")).toBe(true);
     expect(isAliasHost("heteronymous.orangecat.ch", "https://heteronymous.orangecat.ch")).toBe(false);
     expect(isAliasHost("127.0.0.1:3000", "http://localhost:3000")).toBe(false);
-    expect(isAliasHost("localhost:3000", "https://morulia.orangecat.ch")).toBe(false);
-    expect(isAliasHost(null, "https://morulia.orangecat.ch")).toBe(false);
+    expect(isAliasHost("localhost:3000", "https://heteronymous.orangecat.ch")).toBe(false);
+    expect(isAliasHost(null, "https://heteronymous.orangecat.ch")).toBe(false);
   });
 
   it("refuses to start in production without its three values", () => {
